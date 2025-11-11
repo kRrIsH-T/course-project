@@ -12,6 +12,7 @@
 #include <sys/time.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
+#include <netdb.h>
 #include "network.h"
 #include "logging.h"
 
@@ -84,10 +85,27 @@ int create_client_socket(const char *server_ip, uint16_t server_port) {
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(server_port);
     
+    /* Try direct IP conversion first */
     if (inet_pton(AF_INET, server_ip, &server_addr.sin_addr) <= 0) {
-        LOG_ERROR("NETWORK", "Invalid server IP: %s", server_ip);
-        close(client_socket);
-        return -1;
+        /* If direct conversion fails, try hostname resolution */
+        struct addrinfo hints, *result;
+        memset(&hints, 0, sizeof(hints));
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_STREAM;
+        
+        int status = getaddrinfo(server_ip, NULL, &hints, &result);
+        if (status != 0) {
+            LOG_ERROR("NETWORK", "Failed to resolve hostname %s: %s", server_ip, gai_strerror(status));
+            close(client_socket);
+            return -1;
+        }
+        
+        /* Copy the resolved address */
+        struct sockaddr_in *resolved_addr = (struct sockaddr_in *)result->ai_addr;
+        server_addr.sin_addr = resolved_addr->sin_addr;
+        freeaddrinfo(result);
+        
+        LOG_DEBUG("NETWORK", "Resolved hostname %s to IP", server_ip);
     }
     
     /* Connect to server */

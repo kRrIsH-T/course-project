@@ -4,3 +4,15 @@
 [2025-11-07 20:23:19] INFO [NETWORK] Connection closed
 [2025-11-07 20:23:19] INFO [NETWORK] Connection closed
 [2025-11-07 20:23:19] INFO [NETWORK] Connection closed
+[2025-11-10 15:17:53] INFO [NETWORK] Server socket created on 127.0.0.1:9999
+[2025-11-10 15:17:54] INFO [NETWORK] Connected to 127.0.0.1:9999
+[2025-11-10 15:17:54] INFO [NETWORK] Accepted connection from 127.0.0.1:61270
+[2025-11-10 15:17:54] INFO [NETWORK] Connection closed
+[2025-11-10 15:17:54] INFO [NETWORK] Connection closed
+[2025-11-10 15:17:54] INFO [NETWORK] Connection closed
+[2025-11-10 16:06:53] INFO [NETWORK] Server socket created on 127.0.0.1:9999
+[2025-11-10 16:06:54] INFO [NETWORK] Connected to 127.0.0.1:9999
+[2025-11-10 16:06:54] INFO [NETWORK] Accepted connection from 127.0.0.1:62710
+[2025-11-10 16:06:54] INFO [NETWORK] Connection closed
+[2025-11-10 16:06:54] INFO [NETWORK] Connection closed
+[2025-11-10 16:06:54] INFO [NETWORK] Connection closed
