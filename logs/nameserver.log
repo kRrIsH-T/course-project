@@ -3,8 +3,36 @@
 [2025-11-08 16:39:03] INFO [NETWORK] Server socket created on 0.0.0.0:9000
 [2025-11-08 16:39:03] INFO [NAMESERVER] Name Server listening on port 9000
 [2025-11-08 16:39:03] INFO [NAMESERVER] Health monitor thread started
+<<<<<<< HEAD
 [2025-11-10 10:37:55] INFO [NAMESERVER] Starting Name Server...
 [2025-11-10 10:37:55] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
 [2025-11-10 10:37:55] INFO [NETWORK] Server socket created on 0.0.0.0:9000
 [2025-11-10 10:37:55] INFO [NAMESERVER] Name Server listening on port 9000
 [2025-11-10 10:37:55] INFO [NAMESERVER] Health monitor thread started
+=======
+[2025-11-10 15:18:26] INFO [NAMESERVER] Starting Name Server...
+[2025-11-10 15:18:26] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-10 15:18:26] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-10 15:18:26] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-10 15:18:26] INFO [NAMESERVER] Health monitor thread started
+[2025-11-10 16:12:11] INFO [NAMESERVER] Starting Name Server...
+[2025-11-10 16:12:11] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-10 16:12:11] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-10 16:12:11] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-10 16:12:11] INFO [NAMESERVER] Health monitor thread started
+[2025-11-10 16:15:36] INFO [NAMESERVER] Starting Name Server...
+[2025-11-10 16:15:36] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-10 16:15:36] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-10 16:15:36] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-10 16:15:36] INFO [NAMESERVER] Health monitor thread started
+[2025-11-10 16:15:45] INFO [NETWORK] Accepted connection from 127.0.0.1:62852
+[2025-11-10 16:15:45] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-10 16:15:45] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-10 16:18:51] INFO [NETWORK] Accepted connection from 127.0.0.1:62907
+[2025-11-10 16:18:51] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-10 16:18:51] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-10 19:22:49] INFO [NAMESERVER] Received message: type=0, length=4132
+[2025-11-10 19:22:49] WARNING [NAMESERVER] Unknown message type: 0
+[2025-11-10 19:22:49] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-10 19:22:49] INFO [NAMESERVER] Handler thread terminated for socket 6
+>>>>>>> f63344cb43affe333a96c20cb4e5fca6e5f5d6f8

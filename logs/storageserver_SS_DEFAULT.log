@@ -1,5 +1,27 @@
+<<<<<<< HEAD
 [2025-11-10 10:38:14] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
 [2025-11-10 10:38:14] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at localhost:9100 (data: data/ss_default)
 [2025-11-10 10:38:14] INFO [STORAGESERVER] Connecting to Name Server at localhost:9000
 [2025-11-10 10:38:14] ERROR [NETWORK] Invalid server IP: localhost
 [2025-11-10 10:38:14] ERROR [STORAGESERVER] Failed to connect to Name Server
+=======
+[2025-11-10 16:12:26] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-10 16:12:26] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at localhost:9100 (data: data/ss_default)
+[2025-11-10 16:12:26] INFO [STORAGESERVER] Connecting to Name Server at localhost:9000
+[2025-11-10 16:12:26] ERROR [NETWORK] Invalid server IP: localhost
+[2025-11-10 16:12:26] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-10 16:15:11] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-10 16:15:11] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at localhost:9100 (data: data/ss_default)
+[2025-11-10 16:15:11] INFO [STORAGESERVER] Connecting to Name Server at localhost:9000
+[2025-11-10 16:15:11] ERROR [NETWORK] Invalid server IP: localhost
+[2025-11-10 16:15:11] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at localhost:9100 (data: data/ss_default)
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Connecting to Name Server at localhost:9000
+[2025-11-10 16:15:45] INFO [NETWORK] Connected to localhost:9000
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Found 0 files in directory
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Registration sent: 0 files
+[2025-11-10 16:15:45] INFO [STORAGESERVER] Starting client server on port 9100
+>>>>>>> f63344cb43affe333a96c20cb4e5fca6e5f5d6f8

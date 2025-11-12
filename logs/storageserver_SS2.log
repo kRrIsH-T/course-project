@@ -1,0 +1,9 @@
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Initialized Storage Server SS2 at localhost:9101 (data: data/ss2)
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Connecting to Name Server at localhost:9000
+[2025-11-10 16:18:51] INFO [NETWORK] Connected to localhost:9000
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Found 0 files in directory
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Registration sent: 0 files
+[2025-11-10 16:18:51] INFO [STORAGESERVER] Starting client server on port 9101
