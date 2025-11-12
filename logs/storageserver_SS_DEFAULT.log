@@ -1,0 +1,5 @@
+[2025-11-10 10:38:14] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-10 10:38:14] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at localhost:9100 (data: data/ss_default)
+[2025-11-10 10:38:14] INFO [STORAGESERVER] Connecting to Name Server at localhost:9000
+[2025-11-10 10:38:14] ERROR [NETWORK] Invalid server IP: localhost
+[2025-11-10 10:38:14] ERROR [STORAGESERVER] Failed to connect to Name Server

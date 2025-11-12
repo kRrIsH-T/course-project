@@ -3,3 +3,8 @@
 [2025-11-08 16:39:03] INFO [NETWORK] Server socket created on 0.0.0.0:9000
 [2025-11-08 16:39:03] INFO [NAMESERVER] Name Server listening on port 9000
 [2025-11-08 16:39:03] INFO [NAMESERVER] Health monitor thread started
+[2025-11-10 10:37:55] INFO [NAMESERVER] Starting Name Server...
+[2025-11-10 10:37:55] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-10 10:37:55] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-10 10:37:55] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-10 10:37:55] INFO [NAMESERVER] Health monitor thread started

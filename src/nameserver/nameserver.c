@@ -296,6 +296,9 @@ int nameserver_create_file(NameServerState *ns, const char *filename,
     ns->file_count++;
     ss->file_count++;
     
+    /* Create ACL for the new file */
+    nameserver_create_acl(ns, filename, owner);
+    
     LOG_INFO("NAMESERVER", "File created: %s on %s (owner: %s)", filename, ss_id, owner);
     return 0;
 }
@@ -386,14 +389,26 @@ int nameserver_handle_client_request(NameServerState *ns, int client_socket,
             return process_read_command(ns, client_socket, req);
         case CMD_CREATE:
             return process_create_command(ns, client_socket, req);
+        case CMD_WRITE:
+            return process_write_command(ns, client_socket, req);
+        case CMD_UNDO:
+            return process_undo_command(ns, client_socket, req);
         case CMD_INFO:
             return process_info_command(ns, client_socket, req);
         case CMD_DELETE:
             return process_delete_command(ns, client_socket, req);
+        case CMD_STREAM:
+            return process_stream_command(ns, client_socket, req);
+        case CMD_EXEC:
+            return process_exec_command(ns, client_socket, req);
         case CMD_LIST_USERS:
             /* List all connected users */
             LOG_INFO("NAMESERVER", "LIST_USERS: %d users connected", ns->user_count);
             return 0;
+        case CMD_ADD_ACCESS:
+            return process_add_access_command(ns, client_socket, req);
+        case CMD_REM_ACCESS:
+            return process_rem_access_command(ns, client_socket, req);
         default:
             LOG_ERROR("NAMESERVER", "Unknown command type: %d", req->cmd_type);
             return -1;
@@ -831,5 +846,263 @@ int process_delete_command(NameServerState *ns, int client_socket, const ClientR
     snprintf(response, sizeof(response), "OK:%s:%d:%s\n", ss_ip, ss_port, ss_id);
     LOG_INFO("NAMESERVER", "File deleted from registry, directing client to SS %s", ss_id);
     send_message(client_socket, response, strlen(response));
+    return 0;
+}
+
+int process_write_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing WRITE command for user %s, file: %s", req->username, req->filename);
+    
+    /* Check write access permissions */
+    if (nameserver_check_access(ns, req->filename, req->username, 1) != 0) {
+        LOG_ERROR("NAMESERVER", "Write access denied for user %s to file %s", req->username, req->filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, req->filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", req->filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Get SS ID from file_locations */
+    char ss_id[64] = "unknown";
+    for (int i = 0; i < ns->file_count; i++) {
+        if (strcmp(ns->file_locations[i].filename, req->filename) == 0) {
+            strncpy(ss_id, ns->file_locations[i].ss_id, sizeof(ss_id) - 1);
+            break;
+        }
+    }
+    
+    /* Send storage server location to client */
+    char response[256];
+    snprintf(response, sizeof(response), "OK:%s:%d:%s\n", ss_ip, ss_port, ss_id);
+    LOG_INFO("NAMESERVER", "Directing client to SS %s at %s:%d for writing", ss_id, ss_ip, ss_port);
+    send_message(client_socket, response, strlen(response));
+    return 0;
+}
+
+int process_undo_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing UNDO command for user %s, file: %s", req->username, req->filename);
+    
+    /* Check write access permissions (undo requires write permission) */
+    if (nameserver_check_access(ns, req->filename, req->username, 1) != 0) {
+        LOG_ERROR("NAMESERVER", "Write access denied for user %s to file %s", req->username, req->filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, req->filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", req->filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Get SS ID from file_locations */
+    char ss_id[64] = "unknown";
+    for (int i = 0; i < ns->file_count; i++) {
+        if (strcmp(ns->file_locations[i].filename, req->filename) == 0) {
+            strncpy(ss_id, ns->file_locations[i].ss_id, sizeof(ss_id) - 1);
+            break;
+        }
+    }
+    
+    /* Send storage server location to client */
+    char response[256];
+    snprintf(response, sizeof(response), "OK:%s:%d:%s\n", ss_ip, ss_port, ss_id);
+    LOG_INFO("NAMESERVER", "Directing client to SS %s at %s:%d for undo", ss_id, ss_ip, ss_port);
+    send_message(client_socket, response, strlen(response));
+    return 0;
+}
+
+int process_stream_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing STREAM command for user %s, file: %s", req->username, req->filename);
+    
+    /* Check read access permissions */
+    if (nameserver_check_access(ns, req->filename, req->username, 0) != 0) {
+        LOG_ERROR("NAMESERVER", "Access denied for user %s to file %s", req->username, req->filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, req->filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", req->filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Get SS ID from file_locations */
+    char ss_id[64] = "unknown";
+    for (int i = 0; i < ns->file_count; i++) {
+        if (strcmp(ns->file_locations[i].filename, req->filename) == 0) {
+            strncpy(ss_id, ns->file_locations[i].ss_id, sizeof(ss_id) - 1);
+            break;
+        }
+    }
+    
+    /* Send storage server location to client */
+    char response[256];
+    snprintf(response, sizeof(response), "OK:%s:%d:%s\n", ss_ip, ss_port, ss_id);
+    LOG_INFO("NAMESERVER", "Directing client to SS %s at %s:%d for streaming", ss_id, ss_ip, ss_port);
+    send_message(client_socket, response, strlen(response));
+    return 0;
+}
+
+int process_exec_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing EXEC command for user %s, file: %s", req->username, req->filename);
+    
+    /* Check read access permissions */
+    if (nameserver_check_access(ns, req->filename, req->username, 0) != 0) {
+        LOG_ERROR("NAMESERVER", "Access denied for user %s to file %s", req->username, req->filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, req->filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", req->filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Get SS ID from file_locations */
+    char ss_id[64] = "unknown";
+    for (int i = 0; i < ns->file_count; i++) {
+        if (strcmp(ns->file_locations[i].filename, req->filename) == 0) {
+            strncpy(ss_id, ns->file_locations[i].ss_id, sizeof(ss_id) - 1);
+            break;
+        }
+    }
+    
+    /* Send storage server location to client */
+    char response[256];
+    snprintf(response, sizeof(response), "OK:%s:%d:%s\n", ss_ip, ss_port, ss_id);
+    LOG_INFO("NAMESERVER", "Directing client to SS %s at %s:%d for execution", ss_id, ss_ip, ss_port);
+    send_message(client_socket, response, strlen(response));
+    return 0;
+}
+
+int process_add_access_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing ADD_ACCESS command for user %s", req->username);
+    
+    /* Parse extra_data: "target_username,w" or "target_username,r" */
+    char target_user[256];
+    uint8_t write_access = 0;
+    
+    const char *comma = strchr(req->extra_data, ',');
+    if (comma) {
+        size_t username_len = comma - req->extra_data;
+        strncpy(target_user, req->extra_data, username_len);
+        target_user[username_len] = '\0';
+        
+        if (comma[1] == 'w' || comma[1] == 'W') {
+            write_access = 1;
+        }
+    } else {
+        /* Default to read-only if not specified */
+        strncpy(target_user, req->extra_data, sizeof(target_user) - 1);
+        write_access = 0;
+    }
+    
+    /* Check if requester is the owner */
+    FileACL *acl = NULL;
+    for (int i = 0; i < ns->acl_count; i++) {
+        if (strcmp(ns->file_acls[i].filename, req->filename) == 0) {
+            acl = &ns->file_acls[i];
+            break;
+        }
+    }
+    
+    if (!acl) {
+        LOG_ERROR("NAMESERVER", "No ACL found for file: %s", req->filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    if (strcmp(acl->owner, req->username) != 0) {
+        LOG_ERROR("NAMESERVER", "Only owner can modify access for file: %s", req->filename);
+        const char *error_msg = "ERROR: Permission denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Add access */
+    if (nameserver_add_access(ns, req->filename, target_user, write_access) != 0) {
+        const char *error_msg = "ERROR: Failed to add access\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    const char *success_msg = "OK: Access granted\n";
+    send_message(client_socket, success_msg, strlen(success_msg));
+    return 0;
+}
+
+int process_rem_access_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing REM_ACCESS command for user %s", req->username);
+    
+    /* Target username is in extra_data */
+    const char *target_user = req->extra_data;
+    
+    /* Check if requester is the owner */
+    FileACL *acl = NULL;
+    for (int i = 0; i < ns->acl_count; i++) {
+        if (strcmp(ns->file_acls[i].filename, req->filename) == 0) {
+            acl = &ns->file_acls[i];
+            break;
+        }
+    }
+    
+    if (!acl) {
+        LOG_ERROR("NAMESERVER", "No ACL found for file: %s", req->filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    if (strcmp(acl->owner, req->username) != 0) {
+        LOG_ERROR("NAMESERVER", "Only owner can modify access for file: %s", req->filename);
+        const char *error_msg = "ERROR: Permission denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Remove access */
+    if (nameserver_remove_access(ns, req->filename, target_user) != 0) {
+        const char *error_msg = "ERROR: Failed to remove access\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    const char *success_msg = "OK: Access removed\n";
+    send_message(client_socket, success_msg, strlen(success_msg));
     return 0;
 }
