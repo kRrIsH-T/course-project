@@ -1,0 +1,51 @@
+# Build artifacts
+build/
+*.o
+*.a
+*.so
+
+# Executables
+client
+nameserver
+storageserver
+test_network
+test_storageserver
+test_nameserver
+
+# Log files
+logs/
+*.log
+
+# Data directories
+data/
+storage/
+ss_data/
+
+# Undo/backup files
+*.undo
+*.bak
+*.backup
+
+# Metadata files (optional - uncomment if you don't want to track them)
+# *.meta
+
+# Editor/IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS files
+Thumbs.db
+desktop.ini
+
+# Core dumps
+core
+core.*
+
+# Temporary files
+*.tmp
+temp/
+tmp/
