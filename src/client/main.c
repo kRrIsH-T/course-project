@@ -38,6 +38,9 @@ void print_help() {
 }
 
 int main(int argc, char *argv[]) {
+    (void)argc;  /* Unused - may be used for future command-line args */
+    (void)argv;  /* Unused - may be used for future command-line args */
+    
     char username[256];
     char command[MAX_COMMAND_LEN];
     ClientState *client;
@@ -92,10 +95,8 @@ int main(int argc, char *argv[]) {
         }
         
         if (strcmp(cmd, "VIEW") == 0) {
-            char *flags = strtok(NULL, " ");
-            uint8_t flag_byte = 0;
-            /* Parse flags like -a, -l, -al */
-            /* TODO: Parse flags and call handle_view */
+            /* TODO: Parse flags like -a, -l, -al and call handle_view */
+            printf("VIEW command not yet implemented\n");
             continue;
         }
         
@@ -126,8 +127,8 @@ int main(int argc, char *argv[]) {
                 printf("ERROR: Filename and sentence number required\n");
                 continue;
             }
-            int sentence_num = atoi(sentence_str);
             /* TODO: Read write updates until ETIRW */
+            printf("WRITE command not yet implemented\n");
             continue;
         }
         

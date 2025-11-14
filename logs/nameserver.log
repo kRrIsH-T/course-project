@@ -36,3 +36,35 @@
 [2025-11-10 19:22:49] INFO [NAMESERVER] Connection closed (socket 6)
 [2025-11-10 19:22:49] INFO [NAMESERVER] Handler thread terminated for socket 6
 >>>>>>> f63344cb43affe333a96c20cb4e5fca6e5f5d6f8
+[2025-11-13 11:07:13] INFO [NAMESERVER] Starting Name Server...
+[2025-11-13 11:07:13] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-13 11:07:13] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-13 11:07:13] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-13 11:07:13] INFO [NAMESERVER] Health monitor thread started
+[2025-11-13 11:25:12] INFO [NETWORK] Accepted connection from 127.0.0.1:49698
+[2025-11-13 11:25:12] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-13 11:25:12] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-13 11:31:14] INFO [NAMESERVER] Starting Name Server...
+[2025-11-13 11:31:14] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-13 11:31:14] ERROR [NETWORK] Bind failed on 0.0.0.0:9000: Address already in use
+[2025-11-13 11:31:14] FATAL [NAMESERVER] Failed to create server socket
+[2025-11-13 11:31:20] INFO [NAMESERVER] Received message: type=0, length=4132
+[2025-11-13 11:31:20] WARNING [NAMESERVER] Unknown message type: 0
+[2025-11-13 11:31:20] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-13 11:31:20] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-13 11:31:28] INFO [NAMESERVER] Starting Name Server...
+[2025-11-13 11:31:28] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-13 11:31:28] ERROR [NETWORK] Bind failed on 0.0.0.0:9000: Address already in use
+[2025-11-13 11:31:28] FATAL [NAMESERVER] Failed to create server socket
+[2025-11-13 11:32:04] INFO [NAMESERVER] Starting Name Server...
+[2025-11-13 11:32:04] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-13 11:32:04] ERROR [NETWORK] Bind failed on 0.0.0.0:9000: Address already in use
+[2025-11-13 11:32:04] FATAL [NAMESERVER] Failed to create server socket
+[2025-11-13 11:32:41] INFO [NAMESERVER] Starting Name Server...
+[2025-11-13 11:32:41] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-13 11:32:41] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-13 11:32:41] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-13 11:32:41] INFO [NAMESERVER] Health monitor thread started
+[2025-11-13 11:32:57] INFO [NETWORK] Accepted connection from 127.0.0.1:39798
+[2025-11-13 11:32:57] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-13 11:32:57] INFO [NAMESERVER] Handler thread started for socket 5

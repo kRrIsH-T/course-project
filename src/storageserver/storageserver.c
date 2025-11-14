@@ -3,6 +3,7 @@
  * Handles file storage, retrieval, and locking
  */
 
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +12,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <time.h>
+#include <errno.h>
 #include "storageserver.h"
 #include "logging.h"
 #include "network.h"
@@ -24,6 +26,110 @@ static void get_metadata_path(const char *data_dir, const char *filename, char *
 /* Helper function to get actual file path */
 static void get_file_path(const char *data_dir, const char *filename, char *file_path, size_t len) {
     snprintf(file_path, len, "%s/%s", data_dir, filename);
+}
+
+/* Helper functions for sentence and word parsing */
+static int parse_sentences(const char *content, char ***sentences_out) {
+    if (!content || !sentences_out) return 0;
+    
+    int count = 0;
+    int capacity = 10;
+    char **sentences = (char **)malloc(capacity * sizeof(char *));
+    
+    const char *start = content;
+    const char *p = content;
+    
+    while (*p) {
+        if (*p == '.' || *p == '!' || *p == '?') {
+            /* Found sentence delimiter */
+            int len = p - start + 1;
+            if (len > 0) {
+                if (count >= capacity) {
+                    capacity *= 2;
+                    sentences = (char **)realloc(sentences, capacity * sizeof(char *));
+                }
+                sentences[count] = (char *)malloc(len + 1);
+                strncpy(sentences[count], start, len);
+                sentences[count][len] = '\0';
+                count++;
+                start = p + 1;
+            }
+        }
+        p++;
+    }
+    
+    /* Add remaining text as last sentence if any */
+    if (start < p && *start != '\0') {
+        int len = p - start;
+        if (count >= capacity) {
+            sentences = (char **)realloc(sentences, (capacity + 1) * sizeof(char *));
+        }
+        sentences[count] = (char *)malloc(len + 1);
+        strncpy(sentences[count], start, len);
+        sentences[count][len] = '\0';
+        count++;
+    }
+    
+    *sentences_out = sentences;
+    return count;
+}
+
+static int parse_words(const char *sentence, char ***words_out) {
+    if (!sentence || !words_out) return 0;
+    
+    int count = 0;
+    int capacity = 10;
+    char **words = (char **)malloc(capacity * sizeof(char *));
+    
+    char *sentence_copy = strdup(sentence);
+    char *token = strtok(sentence_copy, " \t\n\r");
+    
+    while (token) {
+        if (count >= capacity) {
+            capacity *= 2;
+            words = (char **)realloc(words, capacity * sizeof(char *));
+        }
+        words[count++] = strdup(token);
+        token = strtok(NULL, " \t\n\r");
+    }
+    
+    free(sentence_copy);
+    *words_out = words;
+    return count;
+}
+
+static void reconstruct_sentence(char **words, int word_count, char *output, size_t output_len) {
+    output[0] = '\0';
+    for (int i = 0; i < word_count; i++) {
+        if (i > 0) strncat(output, " ", output_len - strlen(output) - 1);
+        strncat(output, words[i], output_len - strlen(output) - 1);
+    }
+}
+
+static void reconstruct_content(char **sentences, int sentence_count, char *output, size_t output_len) {
+    output[0] = '\0';
+    for (int i = 0; i < sentence_count; i++) {
+        strncat(output, sentences[i], output_len - strlen(output) - 1);
+        if (i < sentence_count - 1) {
+            strncat(output, " ", output_len - strlen(output) - 1);
+        }
+    }
+}
+
+static void free_sentence_array(char **sentences, int count) {
+    if (!sentences) return;
+    for (int i = 0; i < count; i++) {
+        free(sentences[i]);
+    }
+    free(sentences);
+}
+
+static void free_word_array(char **words, int count) {
+    if (!words) return;
+    for (int i = 0; i < count; i++) {
+        free(words[i]);
+    }
+    free(words);
 }
 
 /* Storage Server initialization */
@@ -208,9 +314,86 @@ int storageserver_register_with_nameserver(StorageServerState *ss) {
     return 0;
 }
 
+/* Thread argument structure for client handler */
+typedef struct {
+    StorageServerState *ss;
+    int client_socket;
+} ClientHandlerArgs;
+
+/* Thread function to handle individual client */
+void* client_handler_thread(void *arg) {
+    ClientHandlerArgs *args = (ClientHandlerArgs *)arg;
+    StorageServerState *ss = args->ss;
+    int client_socket = args->client_socket;
+    free(args);
+    
+    LOG_INFO("STORAGESERVER", "Client handler thread started for socket %d", client_socket);
+    
+    /* Handle client requests in a loop until client disconnects */
+    while (1) {
+        int result = storageserver_handle_client_request(ss, client_socket);
+        if (result < 0) {
+            LOG_INFO("STORAGESERVER", "Client disconnected or error occurred");
+            break;
+        }
+    }
+    
+    close_connection(client_socket);
+    LOG_INFO("STORAGESERVER", "Client handler thread finished");
+    return NULL;
+}
+
+/* Thread to accept client connections */
+void* accept_clients_thread(void *arg) {
+    StorageServerState *ss = (StorageServerState *)arg;
+    
+    LOG_INFO("STORAGESERVER", "Accept thread started");
+    
+    while (1) {
+        struct sockaddr_in client_addr;
+        int client_socket = accept_connection(ss->server_socket, &client_addr);
+        
+        if (client_socket < 0) {
+            LOG_ERROR("STORAGESERVER", "Failed to accept client connection");
+            continue;
+        }
+        
+        char client_ip[16];
+        get_ip_string(&client_addr, client_ip, sizeof(client_ip));
+        uint16_t client_port = get_port(&client_addr);
+        LOG_INFO("STORAGESERVER", "Accepted client connection from %s:%d", client_ip, client_port);
+        
+        /* Create thread to handle this client */
+        ClientHandlerArgs *args = malloc(sizeof(ClientHandlerArgs));
+        args->ss = ss;
+        args->client_socket = client_socket;
+        
+        pthread_t client_thread;
+        pthread_create(&client_thread, NULL, client_handler_thread, args);
+        pthread_detach(client_thread);
+    }
+    
+    return NULL;
+}
+
+/* Start client server */
 int storageserver_start_client_server(StorageServerState *ss) {
     LOG_INFO("STORAGESERVER", "Starting client server on port %d", ss->client_port);
-    /* TODO: Start listening for client connections */
+    
+    /* Create server socket */
+    ss->server_socket = create_server_socket(ss->ip, ss->client_port, 10);
+    if (ss->server_socket < 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to create server socket");
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Client server listening on %s:%d", ss->ip, ss->client_port);
+    
+    /* Create thread to accept clients */
+    pthread_t accept_thread;
+    pthread_create(&accept_thread, NULL, accept_clients_thread, ss);
+    pthread_detach(accept_thread);
+    
     return 0;
 }
 
@@ -274,8 +457,17 @@ int storageserver_delete_file(StorageServerState *ss, const char *filename) {
     /* Remove metadata */
     unlink(meta_path);
     
-    /* Remove from undo history if exists */
-    hashmap_remove(ss->undo_history, filename);
+    /* Clean up undo history if exists */
+    UndoEntry *undo = (UndoEntry *)hashmap_get(ss->undo_history, filename);
+    if (undo) {
+        LOG_INFO("STORAGESERVER", "Cleaning up undo history for deleted file: %s", filename);
+        if (undo->previous_content) free(undo->previous_content);
+        free(undo);
+        hashmap_remove(ss->undo_history, filename);
+    }
+    
+    /* Clean up any locks for this file */
+    /* Note: In production, should iterate through all locks and remove those for this file */
     
     LOG_INFO("STORAGESERVER", "File deleted successfully: %s", filename);
     return 0;
@@ -319,7 +511,7 @@ int storageserver_write_file(StorageServerState *ss, const char *filename, const
     get_metadata_path(ss->data_dir, filename, meta_path, sizeof(meta_path));
     
     /* Save current content for undo before writing */
-    storageserver_save_undo_point(ss, filename);
+    storageserver_save_undo_point(ss, filename, "system");
     
     /* Write content to file */
     if (write_file(file_path, content) < 0) {
@@ -342,46 +534,529 @@ int storageserver_write_file(StorageServerState *ss, const char *filename, const
     return 0;
 }
 
+/* Helper function to create lock key */
+static void create_lock_key(const char *filename, int sentence_num, char *key, size_t key_len) {
+    snprintf(key, key_len, "%s:%d", filename, sentence_num);
+}
+
 /* Sentence and word level operations */
 int storageserver_lock_sentence(StorageServerState *ss, const char *filename,
                                int sentence_num, const char *username) {
+    if (!ss || !filename || !username) {
+        return -1;
+    }
+    
     LOG_INFO("STORAGESERVER", "Locking sentence %d in file %s by user %s",
              sentence_num, filename, username);
-    /* TODO: Implement sentence locking */
+    
+    /* Create lock key */
+    char lock_key[768];
+    create_lock_key(filename, sentence_num, lock_key, sizeof(lock_key));
+    
+    /* Check if already locked */
+    FileLock *existing_lock = (FileLock *)hashmap_get(ss->file_locks, lock_key);
+    if (existing_lock) {
+        time_t current_time = time(NULL);
+        double time_diff = difftime(current_time, existing_lock->lock_time);
+        
+        /* Check for stale lock (timeout: 300 seconds = 5 minutes) */
+        if (time_diff > 300) {
+            LOG_WARNING("STORAGESERVER", "Stale lock detected for %s:%d, removing",
+                       filename, sentence_num);
+            free(existing_lock);
+            hashmap_remove(ss->file_locks, lock_key);
+        } else {
+            LOG_WARNING("STORAGESERVER", "Sentence %d in file %s already locked by %s",
+                       sentence_num, filename, existing_lock->locked_by_user);
+            return -1;
+        }
+    }
+    
+    /* Create new lock */
+    FileLock *new_lock = (FileLock *)malloc(sizeof(FileLock));
+    if (!new_lock) {
+        LOG_ERROR("STORAGESERVER", "Failed to allocate memory for lock");
+        return -1;
+    }
+    
+    strncpy(new_lock->filename, filename, sizeof(new_lock->filename) - 1);
+    new_lock->filename[sizeof(new_lock->filename) - 1] = '\0';
+    new_lock->sentence_num = sentence_num;
+    strncpy(new_lock->locked_by_user, username, sizeof(new_lock->locked_by_user) - 1);
+    new_lock->locked_by_user[sizeof(new_lock->locked_by_user) - 1] = '\0';
+    new_lock->lock_time = time(NULL);
+    
+    /* Store lock */
+    hashmap_put(ss->file_locks, lock_key, new_lock);
+    
+    LOG_INFO("STORAGESERVER", "Sentence lock acquired: %s:%d by %s",
+             filename, sentence_num, username);
     return 0;
 }
 
 int storageserver_unlock_sentence(StorageServerState *ss, const char *filename, int sentence_num) {
+    if (!ss || !filename) {
+        return -1;
+    }
+    
     LOG_INFO("STORAGESERVER", "Unlocking sentence %d in file %s", sentence_num, filename);
-    /* TODO: Implement sentence unlocking */
+    
+    /* Create lock key */
+    char lock_key[768];
+    create_lock_key(filename, sentence_num, lock_key, sizeof(lock_key));
+    
+    /* Get and remove lock */
+    FileLock *lock = (FileLock *)hashmap_get(ss->file_locks, lock_key);
+    if (!lock) {
+        LOG_WARNING("STORAGESERVER", "No lock found for sentence %d in file %s",
+                   sentence_num, filename);
+        return -1;
+    }
+    
+    free(lock);
+    hashmap_remove(ss->file_locks, lock_key);
+    
+    LOG_INFO("STORAGESERVER", "Sentence lock released: %s:%d", filename, sentence_num);
     return 0;
 }
 
 int storageserver_update_sentence(StorageServerState *ss, const char *filename,
                                  int sentence_num, int word_index, const char *new_content) {
+    if (!ss || !filename || !new_content) {
+        return -1;
+    }
+    
     LOG_INFO("STORAGESERVER", "Updating word %d in sentence %d of file %s",
              word_index, sentence_num, filename);
-    /* TODO: Implement word update within sentence */
+    
+    /* Verify lock exists */
+    char lock_key[768];
+    create_lock_key(filename, sentence_num, lock_key, sizeof(lock_key));
+    
+    FileLock *lock = (FileLock *)hashmap_get(ss->file_locks, lock_key);
+    if (!lock) {
+        LOG_ERROR("STORAGESERVER", "Sentence %d in file %s is not locked",
+                 sentence_num, filename);
+        return -1;
+    }
+    
+    /* Read file content */
+    char file_path[1024];
+    get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
+    
+    char *content = read_entire_file(file_path);
+    if (!content) {
+        LOG_ERROR("STORAGESERVER", "Failed to read file: %s", filename);
+        return -1;
+    }
+    
+    /* Parse into sentences */
+    char **sentences = NULL;
+    int sentence_count = parse_sentences(content, &sentences);
+    
+    if (sentence_num < 0 || sentence_num >= sentence_count) {
+        LOG_ERROR("STORAGESERVER", "Invalid sentence number: %d (total: %d)",
+                 sentence_num, sentence_count);
+        free(content);
+        free_sentence_array(sentences, sentence_count);
+        return -1;
+    }
+    
+    /* Parse sentence into words */
+    char **words = NULL;
+    int word_count = parse_words(sentences[sentence_num], &words);
+    
+    if (word_index < 0 || word_index >= word_count) {
+        LOG_ERROR("STORAGESERVER", "Invalid word index: %d (total: %d)",
+                 word_index, word_count);
+        free(content);
+        free_sentence_array(sentences, sentence_count);
+        free_word_array(words, word_count);
+        return -1;
+    }
+    
+    /* Replace word */
+    free(words[word_index]);
+    words[word_index] = strdup(new_content);
+    
+    /* Reconstruct sentence */
+    char new_sentence[4096];
+    reconstruct_sentence(words, word_count, new_sentence, sizeof(new_sentence));
+    
+    /* Replace in sentences array */
+    free(sentences[sentence_num]);
+    sentences[sentence_num] = strdup(new_sentence);
+    
+    /* Reconstruct full content */
+    char new_full_content[MAX_FILE_SIZE];
+    reconstruct_content(sentences, sentence_count, new_full_content, sizeof(new_full_content));
+    
+    /* Write back to file */
+    int result = write_file(file_path, new_full_content);
+    
+    /* Cleanup */
+    free(content);
+    free_sentence_array(sentences, sentence_count);
+    free_word_array(words, word_count);
+    
+    if (result < 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to write updated file: %s", filename);
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Successfully updated word in file: %s", filename);
+    return 0;
+}
+
+/* Enhanced word-level update with operation type (Phase 5.2) */
+int storageserver_update_word(StorageServerState *ss, const char *filename,
+                             int sentence_num, int word_index, const char *new_content,
+                             WordOperation operation) {
+    printf("[DEBUG] Entered storageserver_update_word\n");
+    fflush(stdout);
+    
+    printf("[DEBUG] ss=%p, filename=%s, sentence_num=%d, word_index=%d, new_content=%s, operation=%d\n",
+           (void*)ss, filename ? filename : "NULL", sentence_num, word_index, 
+           new_content ? new_content : "NULL", operation);
+    fflush(stdout);
+    
+    if (!ss || !filename) {
+        printf("[DEBUG] NULL check failed\n");
+        fflush(stdout);
+        return -1;
+    }
+    
+    printf("[DEBUG] About to log\n");
+    fflush(stdout);
+    
+    LOG_INFO("STORAGESERVER", "Word operation %d on sentence %d, word %d of file %s",
+             operation, sentence_num, word_index, filename);
+    
+    /* Verify lock exists */
+    char lock_key[768];
+    create_lock_key(filename, sentence_num, lock_key, sizeof(lock_key));
+    
+    FileLock *lock = (FileLock *)hashmap_get(ss->file_locks, lock_key);
+    if (!lock) {
+        LOG_ERROR("STORAGESERVER", "Sentence %d in file %s is not locked",
+                 sentence_num, filename);
+        return -1;
+    }
+    
+    /* Read file content */
+    char file_path[1024];
+    get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
+    
+    char *content = read_entire_file(file_path);
+    if (!content) {
+        LOG_ERROR("STORAGESERVER", "Failed to read file: %s", filename);
+        return -1;
+    }
+    
+    /* Parse into sentences */
+    char **sentences = NULL;
+    int sentence_count = parse_sentences(content, &sentences);
+    
+    if (sentence_num < 0 || sentence_num >= sentence_count) {
+        LOG_ERROR("STORAGESERVER", "Invalid sentence number: %d (total: %d)",
+                 sentence_num, sentence_count);
+        free(content);
+        free_sentence_array(sentences, sentence_count);
+        return -1;
+    }
+    
+    /* Parse sentence into words */
+    char **words = NULL;
+    int word_count = parse_words(sentences[sentence_num], &words);
+    
+    /* Perform operation */
+    char **new_words = NULL;
+    int new_word_count = word_count;
+    
+    switch (operation) {
+        case WORD_OP_REPLACE:
+            if (word_index < 0 || word_index >= word_count) {
+                LOG_ERROR("STORAGESERVER", "Invalid word index for REPLACE: %d", word_index);
+                free(content);
+                free_sentence_array(sentences, sentence_count);
+                free_word_array(words, word_count);
+                return -1;
+            }
+            /* Replace word */
+            free(words[word_index]);
+            words[word_index] = strdup(new_content);
+            new_words = words;
+            break;
+            
+        case WORD_OP_INSERT:
+            if (word_index < 0 || word_index > word_count) {
+                LOG_ERROR("STORAGESERVER", "Invalid word index for INSERT: %d", word_index);
+                free(content);
+                free_sentence_array(sentences, sentence_count);
+                free_word_array(words, word_count);
+                return -1;
+            }
+            /* Insert word */
+            new_word_count = word_count + 1;
+            new_words = (char **)malloc(new_word_count * sizeof(char *));
+            for (int i = 0, j = 0; i < new_word_count; i++) {
+                if (i == word_index) {
+                    new_words[i] = strdup(new_content);
+                } else {
+                    new_words[i] = words[j++];
+                }
+            }
+            free(words);  /* Free array but not strings (transferred to new_words) */
+            break;
+            
+        case WORD_OP_DELETE:
+            if (word_index < 0 || word_index >= word_count) {
+                LOG_ERROR("STORAGESERVER", "Invalid word index for DELETE: %d", word_index);
+                free(content);
+                free_sentence_array(sentences, sentence_count);
+                free_word_array(words, word_count);
+                return -1;
+            }
+            /* Delete word */
+            new_word_count = word_count - 1;
+            new_words = (char **)malloc(new_word_count * sizeof(char *));
+            for (int i = 0, j = 0; i < word_count; i++) {
+                if (i == word_index) {
+                    free(words[i]);
+                } else {
+                    new_words[j++] = words[i];
+                }
+            }
+            free(words);  /* Free array but not strings (transferred to new_words) */
+            break;
+            
+        default:
+            LOG_ERROR("STORAGESERVER", "Unknown word operation: %d", operation);
+            free(content);
+            free_sentence_array(sentences, sentence_count);
+            free_word_array(words, word_count);
+            return -1;
+    }
+    
+    /* Reconstruct sentence */
+    char new_sentence[4096];
+    reconstruct_sentence(new_words, new_word_count, new_sentence, sizeof(new_sentence));
+    
+    /* Replace in sentences array */
+    free(sentences[sentence_num]);
+    sentences[sentence_num] = strdup(new_sentence);
+    
+    /* Reconstruct full content */
+    char new_full_content[MAX_FILE_SIZE];
+    reconstruct_content(sentences, sentence_count, new_full_content, sizeof(new_full_content));
+    
+    /* Atomic write: write to temp file, then rename */
+    char temp_path[1024];
+    snprintf(temp_path, sizeof(temp_path), "%s.tmp", file_path);
+    
+    int result = write_file(temp_path, new_full_content);
+    if (result == 0) {
+        /* Atomic rename */
+        if (rename(temp_path, file_path) != 0) {
+            LOG_ERROR("STORAGESERVER", "Failed to rename temp file: %s", temp_path);
+            unlink(temp_path);
+            result = -1;
+        }
+    }
+    
+    /* Cleanup */
+    free(content);
+    free_sentence_array(sentences, sentence_count);
+    free_word_array(new_words, new_word_count);
+    
+    if (result < 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to write updated file: %s", filename);
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Successfully performed word operation on file: %s", filename);
+    return 0;
+}
+
+/* Batch word updates for efficiency (Phase 5.2) */
+int storageserver_batch_update_words(StorageServerState *ss, const char *filename,
+                                    int sentence_num, const char **updates, int update_count) {
+    if (!ss || !filename || !updates || update_count <= 0) {
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Batch updating %d words in sentence %d of file %s",
+             update_count, sentence_num, filename);
+    
+    /* Verify lock exists */
+    char lock_key[768];
+    create_lock_key(filename, sentence_num, lock_key, sizeof(lock_key));
+    
+    FileLock *lock = (FileLock *)hashmap_get(ss->file_locks, lock_key);
+    if (!lock) {
+        LOG_ERROR("STORAGESERVER", "Sentence %d in file %s is not locked",
+                 sentence_num, filename);
+        return -1;
+    }
+    
+    /* Save undo point before modification (with user who locked the sentence) */
+    storageserver_save_undo_point(ss, filename, lock->locked_by_user);
+    
+    /* Read file content */
+    char file_path[1024];
+    get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
+    
+    char *content = read_entire_file(file_path);
+    if (!content) {
+        LOG_ERROR("STORAGESERVER", "Failed to read file: %s", filename);
+        return -1;
+    }
+    
+    /* Parse into sentences */
+    char **sentences = NULL;
+    int sentence_count = parse_sentences(content, &sentences);
+    
+    if (sentence_num < 0 || sentence_num >= sentence_count) {
+        LOG_ERROR("STORAGESERVER", "Invalid sentence number: %d (total: %d)",
+                 sentence_num, sentence_count);
+        free(content);
+        free_sentence_array(sentences, sentence_count);
+        return -1;
+    }
+    
+    /* Parse sentence into words */
+    char **words = NULL;
+    int word_count = parse_words(sentences[sentence_num], &words);
+    
+    /* Apply all updates in order */
+    /* Format: "INDEX:OPERATION:CONTENT" where OPERATION is R(replace), I(insert), D(delete) */
+    for (int i = 0; i < update_count; i++) {
+        int index;
+        char op;
+        char content_buf[512];
+        
+        if (sscanf(updates[i], "%d:%c:%511s", &index, &op, content_buf) != 3) {
+            LOG_WARNING("STORAGESERVER", "Invalid update format: %s", updates[i]);
+            continue;
+        }
+        
+        if (op == 'R' && index >= 0 && index < word_count) {
+            /* Replace */
+            free(words[index]);
+            words[index] = strdup(content_buf);
+        } else if (op == 'I' && index >= 0 && index <= word_count) {
+            /* Insert - expand array */
+            char **new_words = (char **)malloc((word_count + 1) * sizeof(char *));
+            for (int j = 0, k = 0; j < word_count + 1; j++) {
+                if (j == index) {
+                    new_words[j] = strdup(content_buf);
+                } else {
+                    new_words[j] = words[k++];
+                }
+            }
+            free(words);
+            words = new_words;
+            word_count++;
+        } else if (op == 'D' && index >= 0 && index < word_count) {
+            /* Delete - shrink array */
+            free(words[index]);
+            for (int j = index; j < word_count - 1; j++) {
+                words[j] = words[j + 1];
+            }
+            word_count--;
+        }
+    }
+    
+    /* Reconstruct sentence */
+    char new_sentence[4096];
+    reconstruct_sentence(words, word_count, new_sentence, sizeof(new_sentence));
+    
+    /* Replace in sentences array */
+    free(sentences[sentence_num]);
+    sentences[sentence_num] = strdup(new_sentence);
+    
+    /* Reconstruct full content */
+    char new_full_content[MAX_FILE_SIZE];
+    reconstruct_content(sentences, sentence_count, new_full_content, sizeof(new_full_content));
+    
+    /* Atomic write */
+    char temp_path[1024];
+    snprintf(temp_path, sizeof(temp_path), "%s.tmp", file_path);
+    
+    int result = write_file(temp_path, new_full_content);
+    if (result == 0) {
+        if (rename(temp_path, file_path) != 0) {
+            LOG_ERROR("STORAGESERVER", "Failed to rename temp file");
+            unlink(temp_path);
+            result = -1;
+        }
+    }
+    
+    /* Cleanup */
+    free(content);
+    free_sentence_array(sentences, sentence_count);
+    free_word_array(words, word_count);
+    
+    if (result < 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to write batch updates: %s", filename);
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Successfully applied batch updates to file: %s", filename);
     return 0;
 }
 
 /* Undo operations */
 int storageserver_undo_last_change(StorageServerState *ss, const char *filename) {
+    if (!ss || !filename) {
+        LOG_ERROR("STORAGESERVER", "Invalid parameters for undo");
+        return -1;
+    }
+    
     LOG_INFO("STORAGESERVER", "Undoing last change to file: %s", filename);
     
     /* Get undo content from history */
     UndoEntry *undo = (UndoEntry *)hashmap_get(ss->undo_history, filename);
-    if (!undo || !undo->previous_content) {
-        LOG_ERROR("STORAGESERVER", "No undo history for file: %s", filename);
+    if (!undo) {
+        LOG_ERROR("STORAGESERVER", "No undo history available for file: %s", filename);
+        return -1;
+    }
+    
+    if (!undo->previous_content) {
+        LOG_ERROR("STORAGESERVER", "Undo entry exists but no content stored for: %s", filename);
         return -1;
     }
     
     char file_path[1024];
     get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
     
-    /* Restore previous content */
-    if (write_file(file_path, undo->previous_content) < 0) {
-        LOG_ERROR("STORAGESERVER", "Failed to restore file: %s", filename);
+    /* Verify file still exists */
+    if (!file_exists(file_path)) {
+        LOG_ERROR("STORAGESERVER", "Cannot undo: file no longer exists: %s", filename);
+        /* Clean up undo history for deleted file */
+        free(undo->previous_content);
+        free(undo);
+        hashmap_remove(ss->undo_history, filename);
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Restoring file to previous state (modified by: %s, time: %ld)",
+             undo->modified_by, undo->timestamp);
+    
+    /* Atomic restore: write to temp file first */
+    char temp_path[1024];
+    snprintf(temp_path, sizeof(temp_path), "%s.undo_tmp", file_path);
+    
+    if (write_file(temp_path, undo->previous_content) < 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to write temporary restore file: %s", filename);
+        unlink(temp_path);
+        return -1;
+    }
+    
+    /* Atomic rename to replace current file */
+    if (rename(temp_path, file_path) != 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to replace file with restored version: %s", filename);
+        unlink(temp_path);
         return -1;
     }
     
@@ -391,23 +1066,33 @@ int storageserver_undo_last_change(StorageServerState *ss, const char *filename)
     FileMetadata metadata;
     if (load_metadata(meta_path, &metadata) == 0) {
         metadata.last_modified = time(NULL);
-        metadata.file_size = get_file_size(file_path);
+        metadata.last_accessed = metadata.last_modified;
+        metadata.file_size = strlen(undo->previous_content);
         metadata.word_count = count_words(undo->previous_content);
         metadata.char_count = count_chars(undo->previous_content);
-        save_metadata(meta_path, &metadata);
+        
+        if (save_metadata(meta_path, &metadata) < 0) {
+            LOG_WARNING("STORAGESERVER", "Failed to update metadata after undo: %s", filename);
+        }
     }
     
-    /* Clear undo history after use (only one level) */
+    /* Clear undo history after use (single-level undo as per spec) */
     free(undo->previous_content);
     free(undo);
     hashmap_remove(ss->undo_history, filename);
     
-    LOG_INFO("STORAGESERVER", "File restored successfully: %s", filename);
+    LOG_INFO("STORAGESERVER", "File restored successfully: %s (undo history cleared)", filename);
     return 0;
 }
 
-int storageserver_save_undo_point(StorageServerState *ss, const char *filename) {
-    LOG_INFO("STORAGESERVER", "Saving undo point for file: %s", filename);
+int storageserver_save_undo_point(StorageServerState *ss, const char *filename, const char *username) {
+    if (!ss || !filename) {
+        LOG_ERROR("STORAGESERVER", "Invalid parameters for save_undo_point");
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Saving undo point for file: %s (user: %s)", 
+             filename, username ? username : "unknown");
     
     char file_path[1024];
     get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
@@ -422,6 +1107,7 @@ int storageserver_save_undo_point(StorageServerState *ss, const char *filename) 
     /* Create undo entry */
     UndoEntry *undo = (UndoEntry *)malloc(sizeof(UndoEntry));
     if (!undo) {
+        LOG_ERROR("STORAGESERVER", "Failed to allocate memory for undo entry");
         free(current_content);
         return -1;
     }
@@ -429,9 +1115,18 @@ int storageserver_save_undo_point(StorageServerState *ss, const char *filename) 
     undo->previous_content = current_content;
     undo->timestamp = time(NULL);
     
-    /* Remove old undo entry if exists */
+    /* Store username who made the change */
+    if (username) {
+        strncpy(undo->modified_by, username, sizeof(undo->modified_by) - 1);
+        undo->modified_by[sizeof(undo->modified_by) - 1] = '\0';
+    } else {
+        strncpy(undo->modified_by, "system", sizeof(undo->modified_by) - 1);
+    }
+    
+    /* Remove old undo entry if exists (single-level undo) */
     UndoEntry *old_undo = (UndoEntry *)hashmap_get(ss->undo_history, filename);
     if (old_undo) {
+        LOG_INFO("STORAGESERVER", "Replacing existing undo entry for: %s", filename);
         if (old_undo->previous_content) free(old_undo->previous_content);
         free(old_undo);
     }
@@ -439,7 +1134,8 @@ int storageserver_save_undo_point(StorageServerState *ss, const char *filename) 
     /* Store new undo entry */
     hashmap_put(ss->undo_history, filename, undo);
     
-    LOG_INFO("STORAGESERVER", "Undo point saved for: %s", filename);
+    LOG_INFO("STORAGESERVER", "Undo point saved for: %s (content size: %zu bytes)", 
+             filename, strlen(current_content));
     return 0;
 }
 
@@ -470,20 +1166,207 @@ int storageserver_get_file_size(StorageServerState *ss, const char *filename) {
 
 /* Client request handling */
 int storageserver_handle_client_request(StorageServerState *ss, int client_socket) {
-    LOG_INFO("STORAGESERVER", "Handling client request");
-    /* TODO: Handle various client requests */
+    char buffer[MAX_BUFFER_SIZE];
+    memset(buffer, 0, sizeof(buffer));
+    
+    /* Receive request from client */
+    int bytes_received = recv_message(client_socket, buffer, sizeof(buffer) - 1);
+    if (bytes_received <= 0) {
+        if (bytes_received == 0) {
+            LOG_INFO("STORAGESERVER", "Client closed connection");
+        } else {
+            LOG_ERROR("STORAGESERVER", "Error receiving from client: %s", strerror(errno));
+        }
+        return -1;
+    }
+    
+    buffer[bytes_received] = '\0';
+    LOG_DEBUG("STORAGESERVER", "Received request: %s", buffer);
+    
+    /* Parse command: FORMAT = "COMMAND|username|filename|extra_data" */
+    char command[64] = {0};
+    char username[256] = {0};
+    char filename[512] = {0};
+    char extra_data[4096] = {0};
+    
+    /* Parse with pipe delimiter */
+    char *token = strtok(buffer, "|");
+    if (token) strncpy(command, token, sizeof(command) - 1);
+    
+    token = strtok(NULL, "|");
+    if (token) strncpy(username, token, sizeof(username) - 1);
+    
+    token = strtok(NULL, "|");
+    if (token) strncpy(filename, token, sizeof(filename) - 1);
+    
+    token = strtok(NULL, "|");
+    if (token) strncpy(extra_data, token, sizeof(extra_data) - 1);
+    
+    LOG_INFO("STORAGESERVER", "Processing %s command for file '%s' by user '%s'", command, filename, username);
+    
+    char response[MAX_BUFFER_SIZE];
+    memset(response, 0, sizeof(response));
+    
+    /* Handle different commands */
+    if (strcmp(command, "READ") == 0) {
+        /* READ command - read file content */
+        char content[MAX_FILE_SIZE];
+        memset(content, 0, sizeof(content));
+        
+        int result = storageserver_read_file(ss, filename, content, sizeof(content));
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|File not found or read error");
+        } else {
+            snprintf(response, sizeof(response), "OK|%s", content);
+        }
+    }
+    else if (strcmp(command, "WRITE") == 0) {
+        /* WRITE command - write/update file with sentence locking */
+        /* Format of extra_data: "sentence_num:word_index:operation:content" */
+        int sentence_num = 0;
+        int word_index = 0;
+        char operation = 'R';
+        char content[2048] = {0};
+        
+        sscanf(extra_data, "%d:%d:%c:%[^\n]", &sentence_num, &word_index, &operation, content);
+        
+        /* Try to lock the sentence */
+        int lock_result = storageserver_lock_sentence(ss, filename, sentence_num, username);
+        if (lock_result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to acquire lock on sentence %d", sentence_num);
+        } else {
+            /* Perform the word operation */
+            WordOperation op = WORD_OP_REPLACE;
+            if (operation == 'I') op = WORD_OP_INSERT;
+            else if (operation == 'D') op = WORD_OP_DELETE;
+            
+            int result = storageserver_update_word(ss, filename, sentence_num, word_index, content, op);
+            
+            /* Unlock the sentence */
+            storageserver_unlock_sentence(ss, filename, sentence_num);
+            
+            if (result < 0) {
+                snprintf(response, sizeof(response), "ERROR|Failed to update word");
+            } else {
+                snprintf(response, sizeof(response), "OK|Word updated successfully");
+            }
+        }
+    }
+    else if (strcmp(command, "BATCH_WRITE") == 0) {
+        /* BATCH_WRITE command - multiple word updates */
+        /* Format of extra_data: "sentence_num:update1;update2;update3" */
+        int sentence_num = 0;
+        char updates_str[4096] = {0};
+        
+        sscanf(extra_data, "%d:%[^\n]", &sentence_num, updates_str);
+        
+        /* Try to lock the sentence */
+        int lock_result = storageserver_lock_sentence(ss, filename, sentence_num, username);
+        if (lock_result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to acquire lock on sentence %d", sentence_num);
+        } else {
+            /* Parse updates into array */
+            char *update_tokens[100];
+            int update_count = 0;
+            
+            char *saveptr;
+            char *token = strtok_r(updates_str, ";", &saveptr);
+            while (token && update_count < 100) {
+                update_tokens[update_count++] = token;
+                token = strtok_r(NULL, ";", &saveptr);
+            }
+            
+            /* Perform batch update */
+            int result = storageserver_batch_update_words(ss, filename, sentence_num, 
+                                                         (const char**)update_tokens, update_count);
+            
+            /* Unlock the sentence */
+            storageserver_unlock_sentence(ss, filename, sentence_num);
+            
+            if (result < 0) {
+                snprintf(response, sizeof(response), "ERROR|Failed to perform batch update");
+            } else {
+                snprintf(response, sizeof(response), "OK|Batch update completed successfully");
+            }
+        }
+    }
+    else if (strcmp(command, "DELETE") == 0) {
+        /* DELETE command - delete file */
+        int result = storageserver_delete_file(ss, filename);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to delete file");
+        } else {
+            snprintf(response, sizeof(response), "OK|File deleted successfully");
+        }
+    }
+    else if (strcmp(command, "UNDO") == 0) {
+        /* UNDO command - undo last change */
+        int result = storageserver_undo_last_change(ss, filename);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to undo - no previous version available");
+        } else {
+            snprintf(response, sizeof(response), "OK|Undo successful");
+        }
+    }
+    else if (strcmp(command, "INFO") == 0) {
+        /* INFO command - get file metadata */
+        FileMetadata metadata;
+        int result = storageserver_get_file_metadata(ss, filename, &metadata);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to get file metadata");
+        } else {
+            snprintf(response, sizeof(response), 
+                    "OK|Size:%lu|Words:%u|Chars:%u|Owner:%s|Created:%ld|Modified:%ld",
+                    metadata.file_size, metadata.word_count, metadata.char_count,
+                    metadata.owner, metadata.created_time, metadata.last_modified);
+        }
+    }
+    else if (strcmp(command, "LOCK") == 0) {
+        /* LOCK command - lock a sentence */
+        int sentence_num = atoi(extra_data);
+        int result = storageserver_lock_sentence(ss, filename, sentence_num, username);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to acquire lock on sentence %d", sentence_num);
+        } else {
+            snprintf(response, sizeof(response), "OK|Lock acquired");
+        }
+    }
+    else if (strcmp(command, "UNLOCK") == 0) {
+        /* UNLOCK command - unlock a sentence */
+        int sentence_num = atoi(extra_data);
+        int result = storageserver_unlock_sentence(ss, filename, sentence_num);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to release lock");
+        } else {
+            snprintf(response, sizeof(response), "OK|Lock released");
+        }
+    }
+    else {
+        snprintf(response, sizeof(response), "ERROR|Unknown command: %s", command);
+    }
+    
+    /* Send response back to client */
+    int bytes_sent = send_message(client_socket, response, strlen(response));
+    if (bytes_sent < 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to send response to client");
+        return -1;
+    }
+    
+    LOG_DEBUG("STORAGESERVER", "Sent response: %s", response);
     return 0;
 }
 
 /* Replication (for bonus features) */
 int storageserver_replicate_file(StorageServerState *ss, const char *filename,
                                 const char *replica_ss_ip, uint16_t replica_ss_port) {
+    (void)ss;
     LOG_INFO("STORAGESERVER", "Replicating file %s to %s:%d", filename, replica_ss_ip, replica_ss_port);
     /* TODO: Implement file replication */
     return 0;
 }
 
 int storageserver_sync_with_replica(StorageServerState *ss, const char *replica_ss_id) {
+    (void)ss;
     LOG_INFO("STORAGESERVER", "Syncing with replica SS: %s", replica_ss_id);
     /* TODO: Implement replica synchronization */
     return 0;

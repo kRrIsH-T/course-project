@@ -3,6 +3,17 @@
 
 #include "protocol.h"
 
+/* Constants */
+#define MAX_FILE_SIZE (10 * 1024 * 1024)  /* 10 MB max file size */
+#define LOCK_TIMEOUT_SEC 300               /* 5 minutes lock timeout */
+
+/* Word operation types */
+typedef enum {
+    WORD_OP_REPLACE,  /* Replace word at index */
+    WORD_OP_INSERT,   /* Insert word at index */
+    WORD_OP_DELETE    /* Delete word at index */
+} WordOperation;
+
 /* Storage Server state */
 typedef struct {
     char ss_id[64];
@@ -46,6 +57,7 @@ void storageserver_cleanup(StorageServerState *ss);
 int storageserver_connect_nameserver(StorageServerState *ss, const char *nm_ip, uint16_t nm_port);
 int storageserver_register_with_nameserver(StorageServerState *ss);
 int storageserver_start_client_server(StorageServerState *ss);
+void* accept_clients_thread(void *arg);
 
 /* File operations */
 int storageserver_create_file(StorageServerState *ss, const char *filename, const char *owner);
@@ -59,10 +71,15 @@ int storageserver_lock_sentence(StorageServerState *ss, const char *filename,
 int storageserver_unlock_sentence(StorageServerState *ss, const char *filename, int sentence_num);
 int storageserver_update_sentence(StorageServerState *ss, const char *filename, 
                                  int sentence_num, int word_index, const char *new_content);
+int storageserver_update_word(StorageServerState *ss, const char *filename,
+                             int sentence_num, int word_index, const char *new_content,
+                             WordOperation operation);
+int storageserver_batch_update_words(StorageServerState *ss, const char *filename,
+                                    int sentence_num, const char **updates, int update_count);
 
 /* Undo operations */
 int storageserver_undo_last_change(StorageServerState *ss, const char *filename);
-int storageserver_save_undo_point(StorageServerState *ss, const char *filename);
+int storageserver_save_undo_point(StorageServerState *ss, const char *filename, const char *username);
 
 /* Metadata operations */
 int storageserver_get_file_metadata(StorageServerState *ss, const char *filename,

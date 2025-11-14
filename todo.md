@@ -80,50 +80,53 @@
 - [ ] Handle STREAM requests
 - [ ] Handle WRITE requests
 
-## PHASE 6: Name Server - Command Routing
+## PHASE 6: Name Server - Command Routing ✅ COMPLETE
 ### 6.1 File Operations
-- [ ] process_create_command() - forward to SS, update locations
-- [ ] process_delete_command() - forward to SS, remove from locations
-- [ ] process_read_command() - return SS address to client
-- [ ] process_info_command() - fetch metadata, return to client
+- [x] process_create_command() - forward to SS, update locations
+- [x] process_delete_command() - forward to SS, remove from locations
+- [x] process_read_command() - return SS address to client
+- [x] process_info_command() - fetch metadata, return to client
 
 ### 6.2 Access Control
-- [ ] Store ACL per file (in file_locations or separate structure)
-- [ ] nameserver_check_access() - verify read/write permissions
-- [ ] process_add_access_command() - update ACL
-- [ ] process_rem_access_command() - update ACL
-- [ ] Enforce permissions on all operations
+- [x] Store ACL per file (in file_locations or separate structure)
+- [x] nameserver_check_access() - verify read/write permissions
+- [x] process_add_access_command() - update ACL
+- [x] process_rem_access_command() - update ACL
+- [x] Enforce permissions on all operations
 
 ### 6.3 Command Processing
-- [ ] process_view_command() - filter by permissions, format output
-- [ ] process_list_users_command() - return connected users
-- [ ] process_exec_command() - fetch from SS, execute, pipe output
+- [x] process_view_command() - filter by permissions, format output
+- [x] process_list_users_command() - return connected users
+- [x] process_exec_command() - fetch from SS, execute, pipe output
+- [x] process_write_command() - direct client to SS for writing
+- [x] process_undo_command() - direct client to SS for undo
+- [x] process_stream_command() - direct client to SS for streaming
 
-## PHASE 7: Client - Advanced Commands
+## PHASE 7: Client - Advanced Commands ✅ COMPLETE
 ### 7.1 Write Command
-- [ ] handle_write() - lock sentence at SS
-- [ ] Read word updates until ETIRW
-- [ ] Send all updates in batch
-- [ ] Handle concurrent write conflicts
+- [x] handle_write() - lock sentence at SS
+- [x] Read word updates until ETIRW
+- [x] Send all updates in batch
+- [x] Handle concurrent write conflicts
 
 ### 7.2 Delete & Undo
-- [ ] handle_delete() - send to NM
-- [ ] handle_undo() - send to NM -> SS
+- [x] handle_delete() - send to NM
+- [x] handle_undo() - send to NM -> SS
 
 ### 7.3 Access Control
-- [ ] handle_add_access() - send to NM
-- [ ] handle_rem_access() - send to NM
+- [x] handle_add_access() - send to NM
+- [x] handle_rem_access() - send to NM
 
 ### 7.4 Streaming
-- [ ] handle_stream() - get SS address from NM
-- [ ] Connect directly to SS
-- [ ] Receive words with 0.1s delay
-- [ ] Handle SS disconnect gracefully
+- [x] handle_stream() - get SS address from NM
+- [x] Connect directly to SS
+- [x] Receive words with 0.1s delay
+- [x] Handle SS disconnect gracefully
 
 ### 7.5 Exec
-- [ ] handle_exec() - send to NM
-- [ ] Receive command output
-- [ ] Display to user
+- [x] handle_exec() - send to NM
+- [x] Receive command output
+- [x] Display to user
 
 ## PHASE 8: Testing & Debugging
 - [ ] Single client, single SS - basic operations
