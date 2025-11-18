@@ -41,9 +41,18 @@ static int parse_sentences(const char *content, char ***sentences_out) {
     const char *p = content;
     
     while (*p) {
-        if (*p == '.' || *p == '!' || *p == '?') {
-            /* Found sentence delimiter */
-            int len = p - start + 1;
+        /* Treat both newlines AND punctuation (.!?) as sentence boundaries */
+        if (*p == '\n' || *p == '.' || *p == '!' || *p == '?') {
+            /* Found sentence boundary */
+            int len;
+            if (*p == '\n') {
+                /* Newline - don't include it in the sentence */
+                len = p - start;
+            } else {
+                /* Punctuation - include it in the sentence */
+                len = p - start + 1;
+            }
+            
             if (len > 0) {
                 if (count >= capacity) {
                     capacity *= 2;
@@ -53,7 +62,14 @@ static int parse_sentences(const char *content, char ***sentences_out) {
                 strncpy(sentences[count], start, len);
                 sentences[count][len] = '\0';
                 count++;
-                start = p + 1;
+            }
+            start = p + 1;  /* Move past the delimiter */
+            
+            /* Skip whitespace after delimiter */
+            if (*p != '\n') {
+                while (*(start) == ' ' || *(start) == '\t') {
+                    start++;
+                }
             }
         }
         p++;
@@ -101,18 +117,28 @@ static int parse_words(const char *sentence, char ***words_out) {
 
 static void reconstruct_sentence(char **words, int word_count, char *output, size_t output_len) {
     output[0] = '\0';
+    int first = 1;  /* Track if this is the first non-empty word */
     for (int i = 0; i < word_count; i++) {
-        if (i > 0) strncat(output, " ", output_len - strlen(output) - 1);
-        strncat(output, words[i], output_len - strlen(output) - 1);
+        /* Skip empty words (gaps in the array) */
+        if (words[i] && strlen(words[i]) > 0) {
+            if (!first) strncat(output, " ", output_len - strlen(output) - 1);
+            strncat(output, words[i], output_len - strlen(output) - 1);
+            first = 0;
+        }
     }
 }
 
 static void reconstruct_content(char **sentences, int sentence_count, char *output, size_t output_len) {
     output[0] = '\0';
+    int first = 1;  /* Track if this is the first non-empty sentence */
     for (int i = 0; i < sentence_count; i++) {
-        strncat(output, sentences[i], output_len - strlen(output) - 1);
-        if (i < sentence_count - 1) {
-            strncat(output, " ", output_len - strlen(output) - 1);
+        /* Skip empty sentences */
+        if (sentences[i] && strlen(sentences[i]) > 0) {
+            if (!first) {
+                strncat(output, " ", output_len - strlen(output) - 1);
+            }
+            strncat(output, sentences[i], output_len - strlen(output) - 1);
+            first = 0;
         }
     }
 }
@@ -931,34 +957,66 @@ int storageserver_batch_update_words(StorageServerState *ss, const char *filenam
     char **sentences = NULL;
     int sentence_count = parse_sentences(content, &sentences);
     
-    if (sentence_num < 0 || sentence_num >= sentence_count) {
-        LOG_ERROR("STORAGESERVER", "Invalid sentence number: %d (total: %d)",
-                 sentence_num, sentence_count);
-        free(content);
-        free_sentence_array(sentences, sentence_count);
-        return -1;
+    /* If file is empty or sentence doesn't exist, create it */
+    if (sentence_count == 0 || sentence_num >= sentence_count) {
+        /* Need to create sentences up to sentence_num */
+        int target_count = sentence_num + 1;
+        sentences = (char **)realloc(sentences, target_count * sizeof(char *));
+        
+        for (int i = sentence_count; i < target_count; i++) {
+            sentences[i] = strdup("");  /* Empty sentence */
+        }
+        sentence_count = target_count;
     }
     
     /* Parse sentence into words */
     char **words = NULL;
     int word_count = parse_words(sentences[sentence_num], &words);
     
+    /* Note: If word_count is 0, words points to a valid but empty array.
+     * No need to reallocate - just use it as is. */
+    
     /* Apply all updates in order */
-    /* Format: "INDEX:OPERATION:CONTENT" where OPERATION is R(replace), I(insert), D(delete) */
+    /* Format: "INDEX OPERATION CONTENT" where OPERATION is R(replace), I(insert), D(delete) */
     for (int i = 0; i < update_count; i++) {
         int index;
         char op;
         char content_buf[512];
         
-        if (sscanf(updates[i], "%d:%c:%511s", &index, &op, content_buf) != 3) {
+        /* Parse format: "index op content" (e.g., "0 R Hello") */
+        if (sscanf(updates[i], "%d %c %511[^\n]", &index, &op, content_buf) != 3) {
             LOG_WARNING("STORAGESERVER", "Invalid update format: %s", updates[i]);
             continue;
         }
         
-        if (op == 'R' && index >= 0 && index < word_count) {
-            /* Replace */
-            free(words[index]);
-            words[index] = strdup(content_buf);
+        if (op == 'R') {
+            /* Replace - expand array if needed */
+            if (index >= word_count) {
+                /* Need to expand array */
+                int new_count = index + 1;
+                char **new_words = (char **)malloc(new_count * sizeof(char *));
+                
+                /* Copy existing words */
+                for (int j = 0; j < word_count; j++) {
+                    new_words[j] = words[j];
+                }
+                
+                /* Fill gaps with empty strings */
+                for (int j = word_count; j < index; j++) {
+                    new_words[j] = strdup("");
+                }
+                
+                /* Set the new word */
+                new_words[index] = strdup(content_buf);
+                
+                if (words) free(words);
+                words = new_words;
+                word_count = new_count;
+            } else {
+                /* Replace existing word */
+                free(words[index]);
+                words[index] = strdup(content_buf);
+            }
         } else if (op == 'I' && index >= 0 && index <= word_count) {
             /* Insert - expand array */
             char **new_words = (char **)malloc((word_count + 1) * sizeof(char *));
@@ -990,9 +1048,26 @@ int storageserver_batch_update_words(StorageServerState *ss, const char *filenam
     free(sentences[sentence_num]);
     sentences[sentence_num] = strdup(new_sentence);
     
-    /* Reconstruct full content */
-    char new_full_content[MAX_FILE_SIZE];
-    reconstruct_content(sentences, sentence_count, new_full_content, sizeof(new_full_content));
+    /* Reconstruct full content - allocate on heap to avoid stack overflow */
+    char *new_full_content = (char *)malloc(MAX_FILE_SIZE);
+    if (!new_full_content) {
+        LOG_ERROR("STORAGESERVER", "Failed to allocate memory for file content");
+        free(content);
+        free_sentence_array(sentences, sentence_count);
+        free_word_array(words, word_count);
+        return -1;
+    }
+    
+    reconstruct_content(sentences, sentence_count, new_full_content, MAX_FILE_SIZE);
+    
+    /* IMPORTANT: Re-parse the content to handle punctuation-based sentence splits */
+    /* This ensures that if a word like "AAD." was added, it creates a new sentence */
+    free_sentence_array(sentences, sentence_count);
+    char **reparsed_sentences = NULL;
+    int reparsed_count = parse_sentences(new_full_content, &reparsed_sentences);
+    
+    /* Reconstruct again with properly split sentences */
+    reconstruct_content(reparsed_sentences, reparsed_count, new_full_content, MAX_FILE_SIZE);
     
     /* Atomic write */
     char temp_path[1024];
@@ -1009,7 +1084,8 @@ int storageserver_batch_update_words(StorageServerState *ss, const char *filenam
     
     /* Cleanup */
     free(content);
-    free_sentence_array(sentences, sentence_count);
+    free(new_full_content);  /* Free heap-allocated buffer */
+    free_sentence_array(reparsed_sentences, reparsed_count);
     free_word_array(words, word_count);
     
     if (result < 0) {

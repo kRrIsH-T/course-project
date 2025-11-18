@@ -271,13 +271,27 @@ void hashmap_put(HashMap *map, const char *key, void *value) {
     
     /* Resize if needed */
     if (map->size >= map->capacity) {
-        map->capacity *= 2;
-        map->keys = (char **)realloc(map->keys, map->capacity * sizeof(char *));
-        map->values = (void **)realloc(map->values, map->capacity * sizeof(void *));
+        int new_capacity = map->capacity * 2;
+        char **new_keys = (char **)realloc(map->keys, new_capacity * sizeof(char *));
+        void **new_values = (void **)realloc(map->values, new_capacity * sizeof(void *));
+        
+        if (!new_keys || !new_values) {
+            /* Realloc failed - cannot add new entry */
+            free(new_keys);  /* Free if one succeeded but not the other */
+            return;
+        }
+        
+        map->keys = new_keys;
+        map->values = new_values;
+        map->capacity = new_capacity;
     }
     
     /* Add new entry */
     map->keys[map->size] = (char *)malloc(strlen(key) + 1);
+    if (!map->keys[map->size]) {
+        /* Malloc failed */
+        return;
+    }
     strcpy(map->keys[map->size], key);
     map->values[map->size] = value;
     map->size++;

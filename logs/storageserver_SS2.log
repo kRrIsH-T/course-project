@@ -864,3 +864,154 @@
 [2025-11-18 15:43:39] INFO [STORAGESERVER] Client disconnected or error occurred
 [2025-11-18 15:43:39] INFO [NETWORK] Connection closed
 [2025-11-18 15:43:39] INFO [STORAGESERVER] Client handler thread finished
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 16:12:04] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:12:04] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:12:34] INFO [NETWORK] Accepted connection from 127.0.0.1:50655
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Accepted client connection from 127.0.0.1:50655
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client handler thread started for socket 6
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Received request: INFO|system|file3.txt
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Processing INFO command for file 'file3.txt' by user 'system'
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Getting metadata for file: file3.txt
+[2025-11-18 16:12:34] INFO [NETWORK] Connection closed by peer
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client closed connection
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client disconnected or error occurred
+[2025-11-18 16:12:34] INFO [NETWORK] Connection closed
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client handler thread finished
+[2025-11-18 16:12:34] INFO [NETWORK] Accepted connection from 127.0.0.1:50656
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Accepted client connection from 127.0.0.1:50656
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client handler thread started for socket 6
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Received request: INFO|system|backup.txt
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Processing INFO command for file 'backup.txt' by user 'system'
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Getting metadata for file: backup.txt
+[2025-11-18 16:12:34] ERROR [STORAGESERVER] Failed to load metadata for: backup.txt
+[2025-11-18 16:12:34] INFO [NETWORK] Connection closed by peer
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client closed connection
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client disconnected or error occurred
+[2025-11-18 16:12:34] INFO [NETWORK] Connection closed
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client handler thread finished
+[2025-11-18 16:12:34] INFO [NETWORK] Accepted connection from 127.0.0.1:50657
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Accepted client connection from 127.0.0.1:50657
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client handler thread started for socket 6
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Received request: INFO|system|newfile2.txt
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Processing INFO command for file 'newfile2.txt' by user 'system'
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Getting metadata for file: newfile2.txt
+[2025-11-18 16:12:34] INFO [NETWORK] Connection closed by peer
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client closed connection
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client disconnected or error occurred
+[2025-11-18 16:12:34] INFO [NETWORK] Connection closed
+[2025-11-18 16:12:34] INFO [STORAGESERVER] Client handler thread finished
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 16:20:07] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:20:07] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 16:27:48] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:27:48] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 16:38:58] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:38:58] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 16:44:47] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:44:47] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 16:52:19] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:52:19] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 16:59:14] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 16:59:14] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 17:17:52] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 17:17:52] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 17:17:52] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 17:17:52] ERROR [NETWORK] Connection to 127.0.0.1:9000 failed: Connection refused
+[2025-11-18 17:17:52] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Starting Storage Server SS2
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Initialized Storage Server SS2 at 127.0.0.1:9101 (data: data/ss2)
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Found 3 files in directory
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Registration sent: 3 files
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Starting client server on port 9101
+[2025-11-18 17:18:22] INFO [NETWORK] Server socket created on 127.0.0.1:9101
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9101
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 17:18:22] INFO [STORAGESERVER] Heartbeat thread started

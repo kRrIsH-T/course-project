@@ -291,37 +291,49 @@ int handle_write(ClientState *client, const char *filename, int sentence_num, co
         return -1;
     }
     
-    /* Lock sentence */
-    char lock_request[1024];
-    snprintf(lock_request, sizeof(lock_request), "LOCK_SENTENCE|%s|%d|%s\n", 
-             filename, sentence_num, client->username);
-    
-    if (send_message(ss_socket, lock_request, strlen(lock_request)) < 0) {
-        LOG_ERROR("CLIENT", "Failed to send LOCK request");
-        close(ss_socket);
-        return -1;
-    }
-    
-    /* Receive lock response */
-    char lock_response[512];
-    bytes = recv_message(ss_socket, lock_response, sizeof(lock_response));
-    if (bytes <= 0 || strncmp(lock_response, "OK", 2) != 0) {
-        printf("Failed to lock sentence %d\n", sentence_num);
-        close(ss_socket);
-        return -1;
-    }
-    
-    LOG_INFO("CLIENT", "Sentence %d locked successfully", sentence_num);
-    
-    /* Send word updates */
+    /* Send BATCH_WRITE request with updates */
+    /* Format: BATCH_WRITE|username|filename|sentence_num:update1;update2;update3 */
     if (updates && strlen(updates) > 0) {
-        /* Updates format: "REPLACE 0 Hello\nINSERT 2 world\n..." */
+        /* Convert updates format from "REPLACE 0 Hello\nREPLACE 1 world" 
+         * to "sentence_num:0 R Hello;1 R world" */
+        char formatted_updates[MAX_BUFFER_SIZE];
+        char temp_updates[MAX_BUFFER_SIZE];
+        strncpy(temp_updates, updates, sizeof(temp_updates) - 1);
+        
+        char batch_data[MAX_BUFFER_SIZE];
+        snprintf(batch_data, sizeof(batch_data), "%d:", sentence_num);
+        
+        char *line = strtok(temp_updates, "\n");
+        int first = 1;
+        while (line) {
+            /* Parse: "REPLACE word_idx content" */
+            char op_str[32];
+            int word_idx;
+            char content[1024];
+            
+            if (sscanf(line, "%s %d %[^\n]", op_str, &word_idx, content) == 3) {
+                char op_char = 'R';  /* REPLACE */
+                if (strcmp(op_str, "INSERT") == 0) op_char = 'I';
+                else if (strcmp(op_str, "DELETE") == 0) op_char = 'D';
+                
+                if (!first) strcat(batch_data, ";");
+                
+                char update_item[1024];
+                snprintf(update_item, sizeof(update_item), "%d %c %s", word_idx, op_char, content);
+                strcat(batch_data, update_item);
+                first = 0;
+            }
+            
+            line = strtok(NULL, "\n");
+        }
+        
+        /* Send BATCH_WRITE request */
         char write_request[MAX_BUFFER_SIZE];
-        snprintf(write_request, sizeof(write_request), "WRITE_WORDS|%s|%d|%s|%s\n",
-                filename, sentence_num, client->username, updates);
+        snprintf(write_request, sizeof(write_request), "BATCH_WRITE|%s|%s|%s",
+                client->username, filename, batch_data);
         
         if (send_message(ss_socket, write_request, strlen(write_request)) < 0) {
-            LOG_ERROR("CLIENT", "Failed to send WRITE_WORDS request");
+            LOG_ERROR("CLIENT", "Failed to send BATCH_WRITE request");
             close(ss_socket);
             return -1;
         }
@@ -332,22 +344,16 @@ int handle_write(ClientState *client, const char *filename, int sentence_num, co
         if (bytes > 0) {
             write_response[bytes] = '\0';
             if (strncmp(write_response, "OK", 2) == 0) {
-                LOG_INFO("CLIENT", "Write completed successfully");
+                printf("Write operation completed successfully\n");
             } else {
                 printf("%s\n", write_response);
             }
         }
+    } else {
+        printf("No updates to write\n");
     }
     
-    /* Unlock sentence */
-    char unlock_request[1024];
-    snprintf(unlock_request, sizeof(unlock_request), "UNLOCK_SENTENCE|%s|%d\n", 
-             filename, sentence_num);
-    
-    send_message(ss_socket, unlock_request, strlen(unlock_request));
-    
     close(ss_socket);
-    printf("Write operation completed\n");
     return 0;
 }
 
@@ -482,7 +488,65 @@ int handle_info(ClientState *client, const char *filename) {
     bytes = recv_message(ss_socket, metadata, sizeof(metadata));
     if (bytes > 0) {
         metadata[bytes] = '\0';
-        printf("%s", metadata);
+        
+        /* Parse and format the metadata nicely */
+        if (strncmp(metadata, "OK|", 3) == 0) {
+            char *data = metadata + 3;
+            
+            /* Parse: Size:%lu|Words:%u|Chars:%u|Owner:%s|Created:%ld|Modified:%ld|Accessed:%ld */
+            unsigned long size = 0;
+            unsigned int words = 0, chars = 0;
+            char owner[256] = "unknown";
+            long created = 0, modified = 0, accessed = 0;
+            
+            char *token = strtok(data, "|");
+            while (token) {
+                if (strncmp(token, "Size:", 5) == 0) {
+                    size = strtoul(token + 5, NULL, 10);
+                } else if (strncmp(token, "Words:", 6) == 0) {
+                    words = (unsigned int)atoi(token + 6);
+                } else if (strncmp(token, "Chars:", 6) == 0) {
+                    chars = (unsigned int)atoi(token + 6);
+                } else if (strncmp(token, "Owner:", 6) == 0) {
+                    strncpy(owner, token + 6, sizeof(owner) - 1);
+                } else if (strncmp(token, "Created:", 8) == 0) {
+                    created = atol(token + 8);
+                } else if (strncmp(token, "Modified:", 9) == 0) {
+                    modified = atol(token + 9);
+                } else if (strncmp(token, "Accessed:", 9) == 0) {
+                    accessed = atol(token + 9);
+                }
+                token = strtok(NULL, "|");
+            }
+            
+            /* Format timestamps */
+            char created_str[64] = "N/A", modified_str[64] = "N/A", accessed_str[64] = "N/A";
+            if (created > 0) {
+                struct tm *tm_info = localtime(&created);
+                strftime(created_str, sizeof(created_str), "%Y-%m-%d %H:%M:%S", tm_info);
+            }
+            if (modified > 0) {
+                struct tm *tm_info = localtime(&modified);
+                strftime(modified_str, sizeof(modified_str), "%Y-%m-%d %H:%M:%S", tm_info);
+            }
+            if (accessed > 0) {
+                struct tm *tm_info = localtime(&accessed);
+                strftime(accessed_str, sizeof(accessed_str), "%Y-%m-%d %H:%M:%S", tm_info);
+            }
+            
+            /* Display formatted information */
+            printf("\n=== File Information: %s ===\n", filename);
+            printf("Owner:          %s\n", owner);
+            printf("File Size:      %lu bytes\n", size);
+            printf("Word Count:     %u\n", words);
+            printf("Character Count: %u\n", chars);
+            printf("Created:        %s\n", created_str);
+            printf("Last Modified:  %s\n", modified_str);
+            printf("Last Accessed:  %s\n", accessed_str);
+            printf("=====================================\n");
+        } else {
+            printf("%s\n", metadata);
+        }
     }
     
     close(ss_socket);

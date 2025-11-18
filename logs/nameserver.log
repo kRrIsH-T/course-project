@@ -2459,3 +2459,1344 @@
 [2025-11-18 15:44:21] INFO [NAMESERVER] Handler thread terminated for socket 6
 [2025-11-18 15:44:23] INFO [NAMESERVER] Connection closed (socket 5)
 [2025-11-18 15:44:23] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 16:11:58] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 16:11:58] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 16:11:58] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 16:11:58] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 16:11:58] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 16:12:01] INFO [NETWORK] Accepted connection from 127.0.0.1:50637
+[2025-11-18 16:12:01] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 16:12:01] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 16:12:01] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 16:12:01] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:12:01] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:12:01] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:12:01] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:12:01] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:12:01] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:12:01] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 16:12:04] INFO [NETWORK] Accepted connection from 127.0.0.1:50644
+[2025-11-18 16:12:04] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 16:12:04] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 16:12:04] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 16:12:04] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:12:04] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:12:04] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:12:04] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 16:12:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:16] INFO [NETWORK] Accepted connection from 127.0.0.1:50648
+[2025-11-18 16:12:16] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 16:12:16] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 16:12:16] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:12:16] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 16:12:16] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 16:12:16] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 16:12:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:34] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:12:34] INFO [NAMESERVER] Handling client request from alice: type 1
+[2025-11-18 16:12:34] INFO [NAMESERVER] Processing VIEW command for user alice (flags: 0x00)
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: file2.txt, attempting to create from metadata
+[2025-11-18 16:12:34] WARNING [NAMESERVER] Could not create ACL for file: file2.txt, denying access to alice
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: file1.txt, attempting to create from metadata
+[2025-11-18 16:12:34] WARNING [NAMESERVER] Could not create ACL for file: file1.txt, denying access to alice
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: alice2.txt, attempting to create from metadata
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file alice2.txt (owner: alice)
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file alice2.txt (owner: alice) on first access
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: testfile.txt, attempting to create from metadata
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file testfile.txt (owner: alice)
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file testfile.txt (owner: alice) on first access
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: finaltest.txt, attempting to create from metadata
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file finaltest.txt (owner: alice)
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file finaltest.txt (owner: alice) on first access
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: file3.txt, attempting to create from metadata
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file file3.txt (owner: ds)
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file file3.txt (owner: ds) on first access
+[2025-11-18 16:12:34] WARNING [NAMESERVER] Read access denied for alice to file file3.txt
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: backup.txt, attempting to create from metadata
+[2025-11-18 16:12:34] WARNING [NAMESERVER] Could not create ACL for file: backup.txt, denying access to alice
+[2025-11-18 16:12:34] INFO [NAMESERVER] No ACL found for file: newfile2.txt, attempting to create from metadata
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file newfile2.txt (owner: alice)
+[2025-11-18 16:12:34] INFO [NAMESERVER] Created ACL for file newfile2.txt (owner: alice) on first access
+[2025-11-18 16:12:34] INFO [NAMESERVER] Listed 5 files for user alice (flags: 0x00)
+[2025-11-18 16:12:34] INFO [NAMESERVER] Sending 5 files to user alice
+[2025-11-18 16:12:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:12:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:13:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:14:52] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:14:52] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 16:14:52] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 16:14:52] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 16:14:52] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 16:14:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:04] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:15:04] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 16:15:04] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 16:15:04] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 16:15:04] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 16:15:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:15:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:16:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:17:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:18:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:19:52] INFO [NAMESERVER] Connection closed (socket 7)
+[2025-11-18 16:19:52] INFO [NAMESERVER] Handler thread terminated for socket 7
+[2025-11-18 16:19:54] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-18 16:19:54] INFO [NAMESERVER] Handler thread terminated for socket 6
+[2025-11-18 16:19:56] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 16:19:56] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 16:20:02] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 16:20:02] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 16:20:02] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 16:20:02] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 16:20:02] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 16:20:05] INFO [NETWORK] Accepted connection from 127.0.0.1:50768
+[2025-11-18 16:20:05] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 16:20:05] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 16:20:05] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 16:20:05] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:20:05] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:20:05] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:20:05] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:20:05] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:20:05] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:20:05] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 16:20:07] INFO [NETWORK] Accepted connection from 127.0.0.1:50775
+[2025-11-18 16:20:07] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 16:20:07] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 16:20:07] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 16:20:07] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:20:07] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:20:07] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:20:07] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 16:20:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:15] INFO [NETWORK] Accepted connection from 127.0.0.1:50780
+[2025-11-18 16:20:15] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 16:20:15] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 16:20:15] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:20:15] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 16:20:15] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 16:20:15] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 16:20:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:20:58] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:20:58] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 16:20:58] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 16:20:58] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 16:20:58] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 16:20:58] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 16:20:58] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 16:20:58] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 16:20:58] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 16:20:58] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 16:21:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:21:08] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:21:08] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 16:21:08] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 16:21:08] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 16:21:08] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 16:21:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:21:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:21:32] WARNING [NAMESERVER] Storage server SS1 timeout (>30s)
+[2025-11-18 16:21:32] WARNING [NAMESERVER] Storage Server SS1 detected as failed
+[2025-11-18 16:21:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:21:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:21:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:22:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:22:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:22:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:22:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:22:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:22:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:23:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:23:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:23:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:23:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:23:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:23:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:24:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:24:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:24:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:24:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:24:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:24:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:25:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:25:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:25:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:25:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:25:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:25:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:26:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:26:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:26:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:26:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:26:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:26:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:27:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:27:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:27:41] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 16:27:41] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 16:27:41] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 16:27:41] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 16:27:41] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 16:27:45] INFO [NETWORK] Accepted connection from 127.0.0.1:50889
+[2025-11-18 16:27:45] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 16:27:45] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 16:27:45] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 16:27:45] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:27:45] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:27:45] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:27:45] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:27:45] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:27:45] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:27:45] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 16:27:48] INFO [NETWORK] Accepted connection from 127.0.0.1:50896
+[2025-11-18 16:27:48] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 16:27:48] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 16:27:48] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 16:27:48] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:27:48] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:27:48] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:27:48] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 16:27:54] INFO [NETWORK] Accepted connection from 127.0.0.1:50901
+[2025-11-18 16:27:54] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 16:27:54] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 16:27:54] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:27:54] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 16:27:54] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 16:27:54] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 16:27:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:27:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:33] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:28:33] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 16:28:33] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 16:28:33] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 16:28:33] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 16:28:33] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 16:28:33] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 16:28:33] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 16:28:34] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 16:28:34] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 16:28:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:28:48] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:28:48] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 16:28:48] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 16:28:48] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 16:28:48] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 16:28:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:29:01] WARNING [NAMESERVER] Storage server SS1 timeout (>30s)
+[2025-11-18 16:29:01] WARNING [NAMESERVER] Storage Server SS1 detected as failed
+[2025-11-18 16:29:06] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-18 16:29:06] INFO [NAMESERVER] Handler thread terminated for socket 6
+[2025-11-18 16:29:31] WARNING [NAMESERVER] Storage server SS2 timeout (>30s)
+[2025-11-18 16:29:31] WARNING [NAMESERVER] Storage Server SS2 detected as failed
+[2025-11-18 16:38:51] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 16:38:51] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 16:38:51] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 16:38:51] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 16:38:51] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 16:38:55] INFO [NETWORK] Accepted connection from 127.0.0.1:51084
+[2025-11-18 16:38:55] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 16:38:55] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 16:38:55] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 16:38:55] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:38:55] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:38:55] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:38:55] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:38:55] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:38:55] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:38:55] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 16:38:58] INFO [NETWORK] Accepted connection from 127.0.0.1:51092
+[2025-11-18 16:38:58] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 16:38:58] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 16:38:58] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 16:38:58] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:38:58] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:38:58] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:38:58] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 16:39:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:07] INFO [NETWORK] Accepted connection from 127.0.0.1:51096
+[2025-11-18 16:39:07] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 16:39:07] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 16:39:07] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:39:07] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 16:39:07] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 16:39:07] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 16:39:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:27] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:39:27] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 16:39:27] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 16:39:27] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 16:39:27] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 16:39:27] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 16:39:27] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 16:39:27] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 16:39:27] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 16:39:27] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 16:39:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:33] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:39:33] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 16:39:33] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 16:39:33] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 16:39:33] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 16:39:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:39:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:40:01] WARNING [NAMESERVER] Storage server SS1 timeout (>30s)
+[2025-11-18 16:40:01] WARNING [NAMESERVER] Storage Server SS1 detected as failed
+[2025-11-18 16:40:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:40:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:40:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:40:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:40:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:40:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:41:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:41:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:41:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:41:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:41:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:41:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:42:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:42:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:42:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:42:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:42:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:42:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:43:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:43:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:43:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:43:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:43:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:43:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:44:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:44:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:44:28] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-18 16:44:28] INFO [NAMESERVER] Handler thread terminated for socket 6
+[2025-11-18 16:44:40] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 16:44:40] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 16:44:40] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 16:44:40] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 16:44:40] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 16:44:44] INFO [NETWORK] Accepted connection from 127.0.0.1:51208
+[2025-11-18 16:44:44] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 16:44:44] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 16:44:44] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 16:44:44] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:44:44] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:44:44] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:44:44] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:44:44] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:44:44] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:44:44] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 16:44:47] INFO [NETWORK] Accepted connection from 127.0.0.1:51217
+[2025-11-18 16:44:47] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 16:44:47] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 16:44:47] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 16:44:47] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:44:47] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:44:47] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:44:47] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 16:44:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:44:57] INFO [NETWORK] Accepted connection from 127.0.0.1:51226
+[2025-11-18 16:44:57] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 16:44:57] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 16:44:57] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:44:57] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 16:44:57] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 16:44:57] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 16:44:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:16] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:45:16] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 16:45:16] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 16:45:16] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 16:45:16] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 16:45:16] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 16:45:16] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 16:45:16] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 16:45:16] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 16:45:16] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 16:45:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:45:50] WARNING [NAMESERVER] Storage server SS1 timeout (>30s)
+[2025-11-18 16:45:50] WARNING [NAMESERVER] Storage Server SS1 detected as failed
+[2025-11-18 16:45:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:46:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:46:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:46:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:46:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:46:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:46:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:47:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:47:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:47:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:47:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:47:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:47:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:48:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:48:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:48:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:48:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:48:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:48:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:49:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:49:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:49:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:49:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:49:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:49:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:50:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:50:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:50:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:50:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:50:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:50:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:51:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:51:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:51:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:51:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:51:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:08] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 16:52:08] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 16:52:08] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 16:52:08] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 16:52:08] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 16:52:15] INFO [NETWORK] Accepted connection from 127.0.0.1:51297
+[2025-11-18 16:52:15] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 16:52:15] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 16:52:15] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 16:52:15] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:52:15] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:52:15] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:52:15] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:52:15] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:52:15] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:52:15] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 16:52:19] INFO [NETWORK] Accepted connection from 127.0.0.1:51304
+[2025-11-18 16:52:19] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 16:52:19] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 16:52:19] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 16:52:19] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:52:19] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:52:19] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:52:19] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 16:52:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:29] INFO [NETWORK] Accepted connection from 127.0.0.1:51308
+[2025-11-18 16:52:29] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 16:52:29] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 16:52:29] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:52:29] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 16:52:29] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 16:52:29] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 16:52:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:52:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:53:02] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:53:02] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 16:53:02] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 16:53:02] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 16:53:02] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 16:53:02] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 16:53:02] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 16:53:02] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 16:53:02] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 16:53:02] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 16:53:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:53:17] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:53:17] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 16:53:17] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 16:53:17] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 16:53:17] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 16:53:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:53:28] WARNING [NAMESERVER] Storage server SS1 timeout (>30s)
+[2025-11-18 16:53:28] WARNING [NAMESERVER] Storage Server SS1 detected as failed
+[2025-11-18 16:53:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:53:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:53:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:53:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:54:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:54:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:54:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:54:34] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-18 16:54:34] INFO [NAMESERVER] Handler thread terminated for socket 6
+[2025-11-18 16:55:08] WARNING [NAMESERVER] Storage server SS2 timeout (>30s)
+[2025-11-18 16:55:08] WARNING [NAMESERVER] Storage Server SS2 detected as failed
+[2025-11-18 16:59:03] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 16:59:03] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 16:59:03] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 16:59:03] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 16:59:03] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 16:59:11] INFO [NETWORK] Accepted connection from 127.0.0.1:51404
+[2025-11-18 16:59:11] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 16:59:11] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 16:59:11] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 16:59:11] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:59:11] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:59:11] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:59:11] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:59:11] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:59:11] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 16:59:11] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 16:59:14] INFO [NETWORK] Accepted connection from 127.0.0.1:51411
+[2025-11-18 16:59:14] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 16:59:14] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 16:59:14] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 16:59:14] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:59:14] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:59:14] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 16:59:14] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 16:59:20] INFO [NETWORK] Accepted connection from 127.0.0.1:51416
+[2025-11-18 16:59:20] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 16:59:20] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 16:59:20] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:59:20] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 16:59:20] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 16:59:20] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 16:59:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:59:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:59:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:59:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:59:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:59:44] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:59:44] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 16:59:44] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 16:59:44] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 16:59:44] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 16:59:44] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 16:59:44] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 16:59:44] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 16:59:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:59:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 16:59:52] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 16:59:52] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 16:59:52] INFO [NAMESERVER] Processing READ command for user alice, file: Alice.txt
+[2025-11-18 16:59:52] INFO [NAMESERVER] No ACL found for file: Alice.txt, attempting to create from metadata
+[2025-11-18 16:59:52] WARNING [NAMESERVER] Could not create ACL for file: Alice.txt, denying access to alice
+[2025-11-18 16:59:52] ERROR [NAMESERVER] Access denied for user alice to file Alice.txt
+[2025-11-18 16:59:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:00:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:01:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:02:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:03:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:04:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:05:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:06:56] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:06:56] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:06:56] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:06:56] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:06:56] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:07:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:07:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:08:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:09:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:10:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:34] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:44] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:11:54] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:04] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:14] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:12:14] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:12:14] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 17:12:14] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:12:14] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:12:14] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:20] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:12:20] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:12:20] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:12:20] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:12:20] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:12:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:24] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:12:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:01] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:13:01] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:13:01] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 17:13:01] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:13:01] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:13:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:09] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:13:09] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:13:09] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:13:09] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:13:09] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:13:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:45] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:13:45] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:13:45] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 17:13:45] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:13:45] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:13:51] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:13:51] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:13:51] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:13:51] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:13:51] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:13:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:13:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:14:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:15:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:35] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:41] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:45] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:51] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:16:55] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:17:01] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:17:05] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:17:11] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:17:15] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:17:21] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:17:25] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:17:31] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:18:17] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 17:18:17] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 17:18:17] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 17:18:17] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 17:18:17] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 17:18:20] INFO [NETWORK] Accepted connection from 127.0.0.1:51668
+[2025-11-18 17:18:20] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 17:18:20] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 17:18:20] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 17:18:20] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:18:20] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:18:20] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:18:20] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:18:20] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:18:20] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:18:20] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 17:18:22] INFO [NETWORK] Accepted connection from 127.0.0.1:51675
+[2025-11-18 17:18:22] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 17:18:22] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 17:18:22] INFO [NAMESERVER] Received message: type=1, length=43
+[2025-11-18 17:18:22] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 17:18:22] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 17:18:22] ERROR [NETWORK] Connection to 127.0.0.1:9101 failed: Connection refused
+[2025-11-18 17:18:22] INFO [NAMESERVER] Registered Storage Server SS2 at 127.0.0.1:9101 with 3 files
+[2025-11-18 17:18:28] INFO [NETWORK] Accepted connection from 127.0.0.1:51679
+[2025-11-18 17:18:28] INFO [NAMESERVER] Accepted new connection (socket 7)
+[2025-11-18 17:18:28] INFO [NAMESERVER] Handler thread started for socket 7
+[2025-11-18 17:18:28] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:18:28] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 17:18:28] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 17:18:28] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 17:18:30] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:18:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:18:37] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:18:37] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:18:37] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:18:37] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 17:18:37] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 17:18:37] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 17:18:37] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 17:18:37] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:18:40] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:18:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:18:50] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:18:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:00] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:00] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:19:00] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:19:00] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 17:19:00] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:19:00] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:19:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:05] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:19:05] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:19:05] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:19:05] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:19:05] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:19:10] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:20] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:30] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:40] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:50] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:19:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:00] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:10] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:20] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:30] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:40] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:50] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:20:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:00] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:10] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:20] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:30] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:40] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:50] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:21:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:00] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:10] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:20] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:30] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:40] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:50] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:22:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:00] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:10] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:20] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:30] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:40] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:23:45] INFO [NAMESERVER] Connection closed (socket 7)
+[2025-11-18 17:23:45] INFO [NAMESERVER] Handler thread terminated for socket 7
+[2025-11-18 17:23:47] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 17:23:47] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 17:23:49] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-18 17:23:49] INFO [NAMESERVER] Handler thread terminated for socket 6
+[2025-11-18 17:23:55] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 17:23:55] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 17:23:55] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 17:23:55] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 17:23:55] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 17:23:58] INFO [NETWORK] Accepted connection from 127.0.0.1:51767
+[2025-11-18 17:23:58] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 17:23:58] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 17:23:58] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 17:23:58] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:23:58] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:23:58] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:23:58] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:23:58] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:23:58] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:23:58] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 17:24:07] INFO [NETWORK] Accepted connection from 127.0.0.1:51776
+[2025-11-18 17:24:07] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 17:24:07] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 17:24:07] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:24:07] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 17:24:07] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 17:24:07] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 17:24:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:24:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:24:26] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:24:26] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:24:26] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:24:26] INFO [NAMESERVER] No ACL found for file: alice.txt, attempting to create from metadata
+[2025-11-18 17:24:26] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice)
+[2025-11-18 17:24:26] INFO [NAMESERVER] Created ACL for file alice.txt (owner: alice) on first access
+[2025-11-18 17:24:26] INFO [NAMESERVER] File found: alice.txt at 127.0.0.1:9100
+[2025-11-18 17:24:26] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:24:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:24:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:24:40] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:24:40] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:24:40] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 17:24:40] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:24:40] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:24:47] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:24:47] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:24:47] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:24:47] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:24:47] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:24:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:24:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:25:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:25:15] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:25:15] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:25:15] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice.txt
+[2025-11-18 17:25:15] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:25:15] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:25:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:25:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:25:32] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:25:32] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:25:32] INFO [NAMESERVER] Processing READ command for user alice, file: alice.txt
+[2025-11-18 17:25:32] INFO [NAMESERVER] Cache hit for file: alice.txt
+[2025-11-18 17:25:32] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:25:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:25:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:25:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:26:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:26:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:26:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:26:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:26:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:26:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:27:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:27:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:27:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:27:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:27:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:27:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:28:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:28:18] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:28:28] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:28:38] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:28:48] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:28:58] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:29:08] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:29:11] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-18 17:29:11] INFO [NAMESERVER] Handler thread terminated for socket 6
+[2025-11-18 17:29:13] INFO [NAMESERVER] Connection closed (socket 5)
+[2025-11-18 17:29:13] INFO [NAMESERVER] Handler thread terminated for socket 5
+[2025-11-18 17:29:20] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 17:29:20] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 17:29:20] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 17:29:20] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 17:29:20] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 17:29:22] INFO [NETWORK] Accepted connection from 127.0.0.1:51852
+[2025-11-18 17:29:22] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 17:29:22] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 17:29:22] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 17:29:22] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:29:22] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:29:22] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:29:22] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:29:22] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:29:22] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:29:22] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 17:29:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:29:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:29:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:30:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:30:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:30:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:30:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:30:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:30:51] INFO [NETWORK] Accepted connection from 127.0.0.1:51880
+[2025-11-18 17:30:51] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 17:30:51] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 17:30:51] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:30:51] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 17:30:51] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 17:30:51] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 17:30:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:31:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:31:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:31:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:31:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:31:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:31:51] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:31:51] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:31:51] INFO [NAMESERVER] Processing WRITE command for user alice, file: alice2.txt
+[2025-11-18 17:31:51] INFO [NAMESERVER] No ACL found for file: alice2.txt, attempting to create from metadata
+[2025-11-18 17:31:51] INFO [NAMESERVER] Created ACL for file alice2.txt (owner: alice)
+[2025-11-18 17:31:51] INFO [NAMESERVER] Created ACL for file alice2.txt (owner: alice) on first access
+[2025-11-18 17:31:51] INFO [NAMESERVER] File found: alice2.txt at 127.0.0.1:9100
+[2025-11-18 17:31:51] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:31:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:31:56] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:31:56] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:31:56] INFO [NAMESERVER] Processing READ command for user alice, file: alcie2.txt
+[2025-11-18 17:31:56] INFO [NAMESERVER] No ACL found for file: alcie2.txt, attempting to create from metadata
+[2025-11-18 17:31:56] WARNING [NAMESERVER] Could not create ACL for file: alcie2.txt, denying access to alice
+[2025-11-18 17:31:56] ERROR [NAMESERVER] Access denied for user alice to file alcie2.txt
+[2025-11-18 17:32:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:32:06] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:32:06] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:32:06] INFO [NAMESERVER] Processing READ command for user alice, file: alice2.txt
+[2025-11-18 17:32:06] INFO [NAMESERVER] Cache hit for file: alice2.txt
+[2025-11-18 17:32:06] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:32:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:32:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:32:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:32:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:32:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:33:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:33:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:33:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:33:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:33:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:33:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:34:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:34:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:34:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:34:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:34:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:34:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:35:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:35:12] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:35:22] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:35:32] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:35:42] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:35:52] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:36:02] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:36:12] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 17:36:12] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 17:36:12] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 17:36:12] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 17:36:12] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 17:36:18] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 17:36:18] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 17:36:18] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 17:36:18] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 17:36:18] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 17:36:29] INFO [NETWORK] Accepted connection from 127.0.0.1:51962
+[2025-11-18 17:36:29] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 17:36:29] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 17:36:29] INFO [NAMESERVER] Received message: type=1, length=77
+[2025-11-18 17:36:29] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:36:29] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:36:29] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:36:29] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:36:29] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:36:29] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:36:29] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 6 files
+[2025-11-18 17:36:34] INFO [NETWORK] Accepted connection from 127.0.0.1:51971
+[2025-11-18 17:36:34] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 17:36:34] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 17:36:34] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:36:34] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 17:36:34] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 17:36:34] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 17:36:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:36:46] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:36:46] INFO [NAMESERVER] Handling client request from alice: type 3
+[2025-11-18 17:36:46] INFO [NAMESERVER] Processing CREATE command for user alice, file: mouse.txt
+[2025-11-18 17:36:46] WARNING [NAMESERVER] File not found: mouse.txt
+[2025-11-18 17:36:46] INFO [NAMESERVER] Created ACL for file mouse.txt (owner: alice)
+[2025-11-18 17:36:46] INFO [NAMESERVER] File created: mouse.txt on SS1 (owner: alice)
+[2025-11-18 17:36:46] INFO [NAMESERVER] Directing client to create file on SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:36:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:36:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:37:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:37:15] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:37:15] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:37:15] INFO [NAMESERVER] Processing WRITE command for user alice, file: mouse.txt
+[2025-11-18 17:37:15] INFO [NAMESERVER] File found: mouse.txt at 127.0.0.1:9100
+[2025-11-18 17:37:15] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:37:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:37:20] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:37:20] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:37:20] INFO [NAMESERVER] Processing READ command for user alice, file: mouse.txt
+[2025-11-18 17:37:20] INFO [NAMESERVER] Cache hit for file: mouse.txt
+[2025-11-18 17:37:20] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:37:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:37:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:37:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:37:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:38:02] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:38:02] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:38:02] INFO [NAMESERVER] Processing WRITE command for user alice, file: mouse.txt
+[2025-11-18 17:38:02] INFO [NAMESERVER] Cache hit for file: mouse.txt
+[2025-11-18 17:38:02] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:38:06] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:38:06] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:38:06] INFO [NAMESERVER] Processing READ command for user alice, file: mouse.txt
+[2025-11-18 17:38:06] INFO [NAMESERVER] Cache hit for file: mouse.txt
+[2025-11-18 17:38:06] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:38:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:38:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:38:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:38:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:38:45] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:38:45] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:38:45] INFO [NAMESERVER] Processing WRITE command for user alice, file: mouse.txt
+[2025-11-18 17:38:45] INFO [NAMESERVER] Cache hit for file: mouse.txt
+[2025-11-18 17:38:45] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:38:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:38:52] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:38:52] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:38:52] INFO [NAMESERVER] Processing READ command for user alice, file: mouse.txt
+[2025-11-18 17:38:52] INFO [NAMESERVER] Cache hit for file: mouse.txt
+[2025-11-18 17:38:52] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:38:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:39:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:39:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:39:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:39:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:39:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:39:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:40:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:40:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:40:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:40:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:40:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:40:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:41:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:41:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:41:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:41:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:41:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:41:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:42:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:42:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:42:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:42:39] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:42:49] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:42:59] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:43:09] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:43:19] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:43:29] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:43:44] INFO [NAMESERVER] Starting Name Server...
+[2025-11-18 17:43:44] INFO [NAMESERVER] Initialized Name Server at 0.0.0.0:9000
+[2025-11-18 17:43:44] INFO [NETWORK] Server socket created on 0.0.0.0:9000
+[2025-11-18 17:43:44] INFO [NAMESERVER] Name Server listening on port 9000
+[2025-11-18 17:43:44] INFO [NAMESERVER] Health monitor thread started
+[2025-11-18 17:43:47] INFO [NETWORK] Accepted connection from 127.0.0.1:52115
+[2025-11-18 17:43:47] INFO [NAMESERVER] Accepted new connection (socket 5)
+[2025-11-18 17:43:47] INFO [NAMESERVER] Handler thread started for socket 5
+[2025-11-18 17:43:47] INFO [NAMESERVER] Received message: type=1, length=87
+[2025-11-18 17:43:47] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:43:47] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:43:47] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:43:47] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:43:47] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:43:47] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:43:47] ERROR [NETWORK] Connection to 127.0.0.1:9100 failed: Connection refused
+[2025-11-18 17:43:47] INFO [NAMESERVER] Registered Storage Server SS1 at 127.0.0.1:9100 with 7 files
+[2025-11-18 17:43:52] INFO [NETWORK] Accepted connection from 127.0.0.1:52124
+[2025-11-18 17:43:52] INFO [NAMESERVER] Accepted new connection (socket 6)
+[2025-11-18 17:43:52] INFO [NAMESERVER] Handler thread started for socket 6
+[2025-11-18 17:43:52] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:43:52] INFO [NAMESERVER] Handling client request from alice: type 9
+[2025-11-18 17:43:52] INFO [NAMESERVER] LIST_USERS from alice: 0 users connected
+[2025-11-18 17:43:52] INFO [NAMESERVER] Registered client user: alice (total: 1)
+[2025-11-18 17:43:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:44:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:44:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:44:19] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:44:19] INFO [NAMESERVER] Handling client request from alice: type 4
+[2025-11-18 17:44:19] INFO [NAMESERVER] Processing WRITE command for user alice, file: mouse.txt
+[2025-11-18 17:44:19] INFO [NAMESERVER] No ACL found for file: mouse.txt, attempting to create from metadata
+[2025-11-18 17:44:19] INFO [NAMESERVER] Created ACL for file mouse.txt (owner: alice)
+[2025-11-18 17:44:19] INFO [NAMESERVER] Created ACL for file mouse.txt (owner: alice) on first access
+[2025-11-18 17:44:19] INFO [NAMESERVER] File found: mouse.txt at 127.0.0.1:9100
+[2025-11-18 17:44:19] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100 for writing
+[2025-11-18 17:44:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:44:27] INFO [NAMESERVER] Received message: type=2, length=2836
+[2025-11-18 17:44:27] INFO [NAMESERVER] Handling client request from alice: type 2
+[2025-11-18 17:44:27] INFO [NAMESERVER] Processing READ command for user alice, file: mouse.txt
+[2025-11-18 17:44:27] INFO [NAMESERVER] Cache hit for file: mouse.txt
+[2025-11-18 17:44:27] INFO [NAMESERVER] Directing client to SS SS1 at 127.0.0.1:9100
+[2025-11-18 17:44:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:44:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:44:52] INFO [NAMESERVER] Connection closed (socket 6)
+[2025-11-18 17:44:52] INFO [NAMESERVER] Handler thread terminated for socket 6
+[2025-11-18 17:44:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:45:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:45:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:45:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:45:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:45:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:45:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:46:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:46:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:46:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:46:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:46:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:46:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:47:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:47:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:47:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:47:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:47:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:47:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:48:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:48:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:48:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:48:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:48:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:48:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:49:07] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:49:17] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:49:27] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:49:37] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:49:47] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:49:57] INFO [NAMESERVER] Received message: type=3, length=4
+[2025-11-18 17:50:07] INFO [NAMESERVER] Received message: type=3, length=4

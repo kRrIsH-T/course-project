@@ -70,7 +70,7 @@ int main(int argc, char *argv[]) {
     
     /* Command loop */
     while (1) {
-        printf("\nClient:  ");
+        printf("\nClient: ");
         fgets(command, sizeof(command), stdin);
         
         /* Remove newline */
@@ -143,8 +143,75 @@ int main(int argc, char *argv[]) {
                 printf("ERROR: Filename and sentence number required\n");
                 continue;
             }
-            /* TODO: Read write updates until ETIRW */
-            printf("WRITE command not yet implemented\n");
+            
+            int sentence_num = atoi(sentence_str);
+            
+            /* Build accumulated updates string */
+            char updates[MAX_COMMAND_LEN * 10] = {0};  /* Large buffer for multiple updates */
+            int update_count = 0;
+            
+            printf("Enter word updates (format: <word_index> <word1> <word2> ...), type ETIRW to finish:\n");
+            
+            while (1) {
+                printf("  > ");
+                char update_line[MAX_COMMAND_LEN];
+                if (fgets(update_line, sizeof(update_line), stdin) == NULL) {
+                    break;
+                }
+                
+                /* Remove newline */
+                size_t update_len = strlen(update_line);
+                if (update_len > 0 && update_line[update_len - 1] == '\n') {
+                    update_line[update_len - 1] = '\0';
+                }
+                
+                /* Check for ETIRW terminator */
+                if (strcmp(update_line, "ETIRW") == 0) {
+                    break;
+                }
+                
+                /* Parse: <word_index> <word1> <word2> ... */
+                char *word_idx_str = strtok(update_line, " ");
+                if (!word_idx_str) {
+                    printf("ERROR: Invalid format. Use: <word_index> <word1> <word2> ...\n");
+                    continue;
+                }
+                
+                int start_idx = atoi(word_idx_str);
+                int current_idx = start_idx;
+                
+                /* Split remaining content into individual words and create REPLACE for each */
+                char *word = strtok(NULL, " ");
+                if (!word) {
+                    printf("ERROR: No words provided after index.\n");
+                    continue;
+                }
+                
+                while (word) {
+                    /* Append update in format: "REPLACE word_idx word\n" */
+                    if (update_count > 0) {
+                        strcat(updates, "\n");
+                    }
+                    strcat(updates, "REPLACE ");
+                    char idx_str[16];
+                    snprintf(idx_str, sizeof(idx_str), "%d", current_idx);
+                    strcat(updates, idx_str);
+                    strcat(updates, " ");
+                    strcat(updates, word);
+                    update_count++;
+                    current_idx++;
+                    
+                    word = strtok(NULL, " ");
+                }
+            }
+            
+            if (update_count == 0) {
+                printf("No updates entered.\n");
+                continue;
+            }
+            
+            /* Call handle_write with accumulated updates */
+            handle_write(client, filename, sentence_num, updates);
             continue;
         }
         

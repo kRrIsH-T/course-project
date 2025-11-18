@@ -352,6 +352,33 @@ int nameserver_delete_file(NameServerState *ns, const char *filename) {
                 hashmap_remove(cache, filename);
             }
             
+            /* Clean up ACL for this file */
+            for (int j = 0; j < ns->acl_count; j++) {
+                if (strcmp(ns->file_acls[j].filename, filename) == 0) {
+                    /* Free ACL arrays */
+                    if (ns->file_acls[j].read_users) {
+                        for (int k = 0; k < ns->file_acls[j].read_count; k++) {
+                            free(ns->file_acls[j].read_users[k]);
+                        }
+                        free(ns->file_acls[j].read_users);
+                    }
+                    if (ns->file_acls[j].write_users) {
+                        for (int k = 0; k < ns->file_acls[j].write_count; k++) {
+                            free(ns->file_acls[j].write_users[k]);
+                        }
+                        free(ns->file_acls[j].write_users);
+                    }
+                    
+                    /* Remove ACL by shifting */
+                    for (int k = j; k < ns->acl_count - 1; k++) {
+                        ns->file_acls[k] = ns->file_acls[k + 1];
+                    }
+                    ns->acl_count--;
+                    LOG_INFO("NAMESERVER", "ACL cleaned up for deleted file: %s", filename);
+                    break;
+                }
+            }
+            
             /* Remove from array by shifting */
             for (int j = i; j < ns->file_count - 1; j++) {
                 ns->file_locations[j] = ns->file_locations[j + 1];
@@ -1003,10 +1030,20 @@ int process_info_command(NameServerState *ns, int client_socket, const ClientReq
 int process_delete_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
     LOG_INFO("NAMESERVER", "Processing DELETE command for user %s, file: %s", req->username, req->filename);
     
-    /* Check write access permissions */
-    if (nameserver_check_access(ns, req->filename, req->username, 1) != 0) {
-        LOG_ERROR("NAMESERVER", "Write access denied for user %s to file %s", req->username, req->filename);
-        const char *error_msg = "ERROR: Access denied\n";
+    /* Find ACL for the file */
+    FileACL *acl = NULL;
+    for (int i = 0; i < ns->acl_count; i++) {
+        if (strcmp(ns->file_acls[i].filename, req->filename) == 0) {
+            acl = &ns->file_acls[i];
+            break;
+        }
+    }
+    
+    /* Check if user is the owner (only owner can delete) */
+    if (!acl || strcmp(acl->owner, req->username) != 0) {
+        LOG_ERROR("NAMESERVER", "DELETE denied: user %s is not the owner of file %s", 
+                  req->username, req->filename);
+        const char *error_msg = "ERROR: Only the file owner can delete the file\n";
         send_message(client_socket, error_msg, strlen(error_msg));
         return -1;
     }
