@@ -1082,6 +1082,22 @@ int storageserver_batch_update_words(StorageServerState *ss, const char *filenam
         }
     }
     
+    /* Update metadata after successful write */
+    if (result == 0) {
+        char meta_path[1024];
+        get_metadata_path(ss->data_dir, filename, meta_path, sizeof(meta_path));
+        
+        FileMetadata metadata;
+        if (load_metadata(meta_path, &metadata) == 0) {
+            metadata.last_modified = time(NULL);
+            metadata.last_accessed = metadata.last_modified;
+            metadata.file_size = get_file_size(file_path);
+            metadata.word_count = count_words(new_full_content);
+            metadata.char_count = count_chars(new_full_content);
+            save_metadata(meta_path, &metadata);
+        }
+    }
+    
     /* Cleanup */
     free(content);
     free(new_full_content);  /* Free heap-allocated buffer */
@@ -1236,11 +1252,30 @@ int storageserver_get_file_metadata(StorageServerState *ss, const char *filename
     LOG_INFO("STORAGESERVER", "Getting metadata for file: %s", filename);
     
     char meta_path[1024];
+    char file_path[1024];
     get_metadata_path(ss->data_dir, filename, meta_path, sizeof(meta_path));
+    get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
     
     if (load_metadata(meta_path, metadata) < 0) {
         LOG_ERROR("STORAGESERVER", "Failed to load metadata for: %s", filename);
         return -1;
+    }
+    
+    /* Recalculate metadata from actual file to ensure accuracy */
+    /* This fixes stale metadata from old write operations */
+    char *content = read_entire_file(file_path);
+    if (content) {
+        metadata->file_size = get_file_size(file_path);
+        metadata->word_count = count_words(content);
+        metadata->char_count = count_chars(content);
+        metadata->last_accessed = time(NULL);
+        
+        /* Save the refreshed metadata */
+        save_metadata(meta_path, metadata);
+        
+        free(content);
+        LOG_INFO("STORAGESERVER", "Metadata refreshed for: %s (size=%lu, words=%u, chars=%u)",
+                 filename, metadata->file_size, metadata->word_count, metadata->char_count);
     }
     
     return 0;
