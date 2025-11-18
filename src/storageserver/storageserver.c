@@ -4,6 +4,7 @@
  */
 
 #define _POSIX_C_SOURCE 200809L
+#define _DEFAULT_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1485,7 +1486,7 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
         if (!content) {
             snprintf(response, sizeof(response), "ERROR|Memory allocation failed");
             send_message(client_socket, response, strlen(response));
-            return;
+            return -1;
         }
         
         int result = storageserver_read_file(ss, filename, content, MAX_FILE_SIZE);
@@ -1493,7 +1494,7 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
             snprintf(response, sizeof(response), "ERROR|File not found");
             send_message(client_socket, response, strlen(response));
             free(content);
-            return;
+            return -1;
         }
         
         /* Stream words one by one with 0.1 second delay */
@@ -1518,7 +1519,7 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
         
         free(content);
         LOG_INFO("STORAGESERVER", "Streaming complete for file: %s", filename);
-        return;  /* Don't send regular response after streaming */
+        return 0;  /* Don't send regular response after streaming */
     }
     else if (strcmp(command, "EXEC") == 0) {
         /* EXEC command - execute file content as shell commands */
@@ -1546,6 +1547,73 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
             free(content);
         }
     }
+    else if (strcmp(command, "CREATEFOLDER") == 0) {
+        /* CREATEFOLDER command - create a new folder */
+        int result = storageserver_create_folder(ss, filename);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Folder already exists or creation failed");
+        } else {
+            snprintf(response, sizeof(response), "OK|Folder created successfully");
+        }
+    }
+    else if (strcmp(command, "MOVE") == 0) {
+        /* MOVE command - move file to folder */
+        /* extra_data contains the folder name */
+        int result = storageserver_move_file(ss, filename, extra_data);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to move file");
+        } else {
+            snprintf(response, sizeof(response), "OK|File moved successfully");
+        }
+    }
+    else if (strcmp(command, "VIEWFOLDER") == 0) {
+        /* VIEWFOLDER command - list files in folder */
+        char folder_contents[MAX_BUFFER_SIZE];
+        int result = storageserver_list_folder(ss, filename, folder_contents, sizeof(folder_contents));
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to list folder contents");
+        } else {
+            snprintf(response, sizeof(response), "OK|%s", folder_contents);
+        }
+    }
+    else if (strcmp(command, "CHECKPOINT") == 0) {
+        /* CHECKPOINT command - create a checkpoint */
+        int result = storageserver_create_checkpoint(ss, filename, extra_data);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to create checkpoint");
+        } else {
+            snprintf(response, sizeof(response), "OK|Checkpoint created successfully");
+        }
+    }
+    else if (strcmp(command, "VIEWCHECKPOINT") == 0) {
+        /* VIEWCHECKPOINT command - view checkpoint content */
+        char checkpoint_content[MAX_BUFFER_SIZE];
+        int result = storageserver_view_checkpoint(ss, filename, extra_data, checkpoint_content, sizeof(checkpoint_content));
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Checkpoint not found");
+        } else {
+            snprintf(response, sizeof(response), "OK|%s", checkpoint_content);
+        }
+    }
+    else if (strcmp(command, "REVERT") == 0) {
+        /* REVERT command - revert to checkpoint */
+        int result = storageserver_revert_checkpoint(ss, filename, extra_data);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to revert to checkpoint");
+        } else {
+            snprintf(response, sizeof(response), "OK|File reverted successfully");
+        }
+    }
+    else if (strcmp(command, "LISTCHECKPOINTS") == 0) {
+        /* LISTCHECKPOINTS command - list all checkpoints */
+        char checkpoint_list[MAX_BUFFER_SIZE];
+        int result = storageserver_list_checkpoints(ss, filename, checkpoint_list, sizeof(checkpoint_list));
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to list checkpoints");
+        } else {
+            snprintf(response, sizeof(response), "OK|%s", checkpoint_list);
+        }
+    }
     else {
         snprintf(response, sizeof(response), "ERROR|Unknown command: %s", command);
     }
@@ -1558,6 +1626,490 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
     }
     
     LOG_DEBUG("STORAGESERVER", "Sent response: %s", response);
+    return 0;
+}
+
+/* Folder operations */
+int storageserver_create_folder(StorageServerState *ss, const char *foldername) {
+    LOG_INFO("STORAGESERVER", "Creating folder: %s", foldername);
+    
+    /* Build folder path */
+    char folder_path[1024];
+    snprintf(folder_path, sizeof(folder_path), "%s/%s", ss->data_dir, foldername);
+    
+    /* Check if folder already exists */
+    struct stat st;
+    if (stat(folder_path, &st) == 0 && S_ISDIR(st.st_mode)) {
+        LOG_WARNING("STORAGESERVER", "Folder already exists: %s", foldername);
+        return -1;
+    }
+    
+    /* Create folder with read/write/execute permissions for user */
+    if (mkdir(folder_path, 0755) != 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to create folder: %s (error: %s)", 
+                  foldername, strerror(errno));
+        return -1;
+    }
+    
+    LOG_INFO("STORAGESERVER", "Folder created successfully: %s", foldername);
+    return 0;
+}
+
+int storageserver_move_file(StorageServerState *ss, const char *filename, const char *foldername) {
+    LOG_INFO("STORAGESERVER", "Moving file %s to folder %s", filename, foldername);
+    
+    /* Build source and destination paths */
+    char src_file_path[1024];
+    char src_meta_path[1024];
+    char dest_file_path[1024];
+    char dest_meta_path[1024];
+    char folder_path[1024];
+    
+    /* Check if this is moving to root (empty foldername or ".") */
+    if (foldername == NULL || strlen(foldername) == 0 || strcmp(foldername, ".") == 0) {
+        /* Moving to root directory */
+        snprintf(dest_file_path, sizeof(dest_file_path), "%s/%s", ss->data_dir, filename);
+        snprintf(dest_meta_path, sizeof(dest_meta_path), "%s/%s.meta", ss->data_dir, filename);
+    } else {
+        /* Build folder path */
+        snprintf(folder_path, sizeof(folder_path), "%s/%s", ss->data_dir, foldername);
+        
+        /* Check if destination folder exists */
+        struct stat st;
+        if (stat(folder_path, &st) != 0 || !S_ISDIR(st.st_mode)) {
+            LOG_ERROR("STORAGESERVER", "Destination folder does not exist: %s", foldername);
+            return -1;
+        }
+        
+        snprintf(dest_file_path, sizeof(dest_file_path), "%s/%s", folder_path, filename);
+        snprintf(dest_meta_path, sizeof(dest_meta_path), "%s/%s.meta", folder_path, filename);
+    }
+    
+    /* Check current location - could be in root or another folder */
+    /* First check root directory */
+    get_file_path(ss->data_dir, filename, src_file_path, sizeof(src_file_path));
+    get_metadata_path(ss->data_dir, filename, src_meta_path, sizeof(src_meta_path));
+    
+    /* Check if file exists in root */
+    struct stat st;
+    if (stat(src_file_path, &st) != 0) {
+        /* File not in root, search in subdirectories */
+        DIR *dir = opendir(ss->data_dir);
+        if (!dir) {
+            LOG_ERROR("STORAGESERVER", "Failed to open data directory");
+            return -1;
+        }
+        
+        struct dirent *entry;
+        int found = 0;
+        while ((entry = readdir(dir)) != NULL) {
+            if (entry->d_type == DT_DIR && strcmp(entry->d_name, ".") != 0 && 
+                strcmp(entry->d_name, "..") != 0) {
+                /* Check if file exists in this subdirectory */
+                char check_path[1024];
+                snprintf(check_path, sizeof(check_path), "%s/%s/%s", 
+                         ss->data_dir, entry->d_name, filename);
+                
+                if (stat(check_path, &st) == 0) {
+                    /* Found the file */
+                    snprintf(src_file_path, sizeof(src_file_path), "%s", check_path);
+                    snprintf(src_meta_path, sizeof(src_meta_path), "%s.meta", check_path);
+                    found = 1;
+                    break;
+                }
+            }
+        }
+        closedir(dir);
+        
+        if (!found) {
+            LOG_ERROR("STORAGESERVER", "Source file not found: %s", filename);
+            return -1;
+        }
+    }
+    
+    /* Move file */
+    if (rename(src_file_path, dest_file_path) != 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to move file: %s (error: %s)", 
+                  filename, strerror(errno));
+        return -1;
+    }
+    
+    /* Move metadata file if it exists */
+    if (stat(src_meta_path, &st) == 0) {
+        rename(src_meta_path, dest_meta_path);
+    }
+    
+    LOG_INFO("STORAGESERVER", "File moved successfully: %s -> %s", filename, foldername);
+    return 0;
+}
+
+int storageserver_list_folder(StorageServerState *ss, const char *foldername, 
+                              char *output, size_t max_len) {
+    LOG_INFO("STORAGESERVER", "Listing folder: %s", foldername);
+    
+    /* Build folder path */
+    char folder_path[1024];
+    
+    /* If empty or ".", list root data directory */
+    if (foldername == NULL || strlen(foldername) == 0 || strcmp(foldername, ".") == 0) {
+        snprintf(folder_path, sizeof(folder_path), "%s", ss->data_dir);
+    } else {
+        snprintf(folder_path, sizeof(folder_path), "%s/%s", ss->data_dir, foldername);
+    }
+    
+    /* Open directory */
+    DIR *dir = opendir(folder_path);
+    if (!dir) {
+        LOG_ERROR("STORAGESERVER", "Failed to open folder: %s (error: %s)", 
+                  foldername, strerror(errno));
+        return -1;
+    }
+    
+    /* List all files (not subdirectories) */
+    struct dirent *entry;
+    int offset = 0;
+    int file_count = 0;
+    
+    while ((entry = readdir(dir)) != NULL) {
+        /* Skip directories and metadata files */
+        if (entry->d_type == DT_DIR || strstr(entry->d_name, ".meta") != NULL) {
+            continue;
+        }
+        
+        /* Skip hidden files */
+        if (entry->d_name[0] == '.') {
+            continue;
+        }
+        
+        /* Add file to output */
+        offset += snprintf(output + offset, max_len - offset, "%s\n", entry->d_name);
+        file_count++;
+        
+        if ((size_t)offset >= max_len - 100) {
+            /* Buffer nearly full */
+            break;
+        }
+    }
+    
+    closedir(dir);
+    
+    if (file_count == 0) {
+        snprintf(output, max_len, "(Empty folder)\n");
+    }
+    
+    LOG_INFO("STORAGESERVER", "Listed %d files in folder: %s", file_count, foldername);
+    return 0;
+}
+
+/* Checkpoint operations */
+int storageserver_create_checkpoint(StorageServerState *ss, const char *filename, const char *checkpoint_tag) {
+    LOG_INFO("STORAGESERVER", "Creating checkpoint for file: %s with tag: %s", filename, checkpoint_tag);
+    
+    /* Build paths */
+    char file_path[1024];
+    char checkpoint_dir[1024];
+    char checkpoint_file[1024];
+    
+    /* Search for file in root and subdirectories */
+    get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
+    
+    struct stat st;
+    if (stat(file_path, &st) != 0) {
+        /* File not in root, search in subdirectories */
+        DIR *dir = opendir(ss->data_dir);
+        if (!dir) {
+            LOG_ERROR("STORAGESERVER", "Failed to open data directory");
+            return -1;
+        }
+        
+        struct dirent *entry;
+        int found = 0;
+        while ((entry = readdir(dir)) != NULL) {
+            if (entry->d_type == DT_DIR && strcmp(entry->d_name, ".") != 0 && 
+                strcmp(entry->d_name, "..") != 0) {
+                char check_path[1024];
+                snprintf(check_path, sizeof(check_path), "%s/%s/%s", 
+                         ss->data_dir, entry->d_name, filename);
+                
+                if (stat(check_path, &st) == 0) {
+                    strncpy(file_path, check_path, sizeof(file_path) - 1);
+                    found = 1;
+                    break;
+                }
+            }
+        }
+        closedir(dir);
+        
+        if (!found) {
+            LOG_ERROR("STORAGESERVER", "Source file not found: %s", filename);
+            return -1;
+        }
+    }
+    
+    /* Create checkpoints directory for this file if it doesn't exist */
+    snprintf(checkpoint_dir, sizeof(checkpoint_dir), "%s/.checkpoints/%s", 
+             ss->data_dir, filename);
+    
+    /* Create .checkpoints directory */
+    char checkpoints_base[1024];
+    snprintf(checkpoints_base, sizeof(checkpoints_base), "%s/.checkpoints", ss->data_dir);
+    mkdir(checkpoints_base, 0755);
+    
+    /* Create directory for this file's checkpoints */
+    mkdir(checkpoint_dir, 0755);
+    
+    /* Build checkpoint file path */
+    snprintf(checkpoint_file, sizeof(checkpoint_file), "%s/%s", checkpoint_dir, checkpoint_tag);
+    
+    /* Check if checkpoint already exists */
+    if (stat(checkpoint_file, &st) == 0) {
+        LOG_WARNING("STORAGESERVER", "Checkpoint already exists: %s", checkpoint_tag);
+        return -1;
+    }
+    
+    /* Read current file content */
+    char *content = read_entire_file(file_path);
+    if (!content) {
+        LOG_ERROR("STORAGESERVER", "Failed to read file: %s", filename);
+        return -1;
+    }
+    
+    /* Write checkpoint file */
+    FILE *cp_file = fopen(checkpoint_file, "w");
+    if (!cp_file) {
+        LOG_ERROR("STORAGESERVER", "Failed to create checkpoint file: %s", strerror(errno));
+        free(content);
+        return -1;
+    }
+    
+    fprintf(cp_file, "%s", content);
+    fclose(cp_file);
+    free(content);
+    
+    /* Also save metadata about checkpoint */
+    char checkpoint_meta[1024];
+    snprintf(checkpoint_meta, sizeof(checkpoint_meta), "%s.meta", checkpoint_file);
+    FILE *meta_file = fopen(checkpoint_meta, "w");
+    if (meta_file) {
+        fprintf(meta_file, "tag=%s\n", checkpoint_tag);
+        fprintf(meta_file, "filename=%s\n", filename);
+        fprintf(meta_file, "timestamp=%ld\n", time(NULL));
+        fclose(meta_file);
+    }
+    
+    LOG_INFO("STORAGESERVER", "Checkpoint created successfully: %s for file %s", 
+             checkpoint_tag, filename);
+    return 0;
+}
+
+int storageserver_view_checkpoint(StorageServerState *ss, const char *filename, 
+                                   const char *checkpoint_tag, char *output, size_t max_len) {
+    LOG_INFO("STORAGESERVER", "Viewing checkpoint: %s for file: %s", checkpoint_tag, filename);
+    
+    /* Build checkpoint file path */
+    char checkpoint_file[1024];
+    snprintf(checkpoint_file, sizeof(checkpoint_file), "%s/.checkpoints/%s/%s", 
+             ss->data_dir, filename, checkpoint_tag);
+    
+    /* Check if checkpoint exists */
+    struct stat st;
+    if (stat(checkpoint_file, &st) != 0) {
+        LOG_ERROR("STORAGESERVER", "Checkpoint not found: %s", checkpoint_tag);
+        return -1;
+    }
+    
+    /* Read checkpoint content */
+    char *content = read_entire_file(checkpoint_file);
+    if (!content) {
+        LOG_ERROR("STORAGESERVER", "Failed to read checkpoint file");
+        return -1;
+    }
+    
+    /* Copy to output buffer */
+    strncpy(output, content, max_len - 1);
+    output[max_len - 1] = '\0';
+    
+    free(content);
+    
+    LOG_INFO("STORAGESERVER", "Checkpoint view completed: %s", checkpoint_tag);
+    return 0;
+}
+
+int storageserver_revert_checkpoint(StorageServerState *ss, const char *filename, 
+                                     const char *checkpoint_tag) {
+    LOG_INFO("STORAGESERVER", "Reverting file: %s to checkpoint: %s", filename, checkpoint_tag);
+    
+    /* Build checkpoint file path */
+    char checkpoint_file[1024];
+    snprintf(checkpoint_file, sizeof(checkpoint_file), "%s/.checkpoints/%s/%s", 
+             ss->data_dir, filename, checkpoint_tag);
+    
+    /* Check if checkpoint exists */
+    struct stat st;
+    if (stat(checkpoint_file, &st) != 0) {
+        LOG_ERROR("STORAGESERVER", "Checkpoint not found: %s", checkpoint_tag);
+        return -1;
+    }
+    
+    /* Read checkpoint content */
+    char *checkpoint_content = read_entire_file(checkpoint_file);
+    if (!checkpoint_content) {
+        LOG_ERROR("STORAGESERVER", "Failed to read checkpoint file");
+        return -1;
+    }
+    
+    /* Find the actual file */
+    char file_path[1024];
+    get_file_path(ss->data_dir, filename, file_path, sizeof(file_path));
+    
+    if (stat(file_path, &st) != 0) {
+        /* File not in root, search in subdirectories */
+        DIR *dir = opendir(ss->data_dir);
+        if (!dir) {
+            LOG_ERROR("STORAGESERVER", "Failed to open data directory");
+            free(checkpoint_content);
+            return -1;
+        }
+        
+        struct dirent *entry;
+        int found = 0;
+        while ((entry = readdir(dir)) != NULL) {
+            if (entry->d_type == DT_DIR && strcmp(entry->d_name, ".") != 0 && 
+                strcmp(entry->d_name, "..") != 0 && strcmp(entry->d_name, ".checkpoints") != 0) {
+                char check_path[1024];
+                snprintf(check_path, sizeof(check_path), "%s/%s/%s", 
+                         ss->data_dir, entry->d_name, filename);
+                
+                if (stat(check_path, &st) == 0) {
+                    strncpy(file_path, check_path, sizeof(file_path) - 1);
+                    found = 1;
+                    break;
+                }
+            }
+        }
+        closedir(dir);
+        
+        if (!found) {
+            LOG_ERROR("STORAGESERVER", "File not found: %s", filename);
+            free(checkpoint_content);
+            return -1;
+        }
+    }
+    
+    /* Save current content to undo before reverting */
+    storageserver_save_undo_point(ss, filename, "checkpoint_revert");
+    
+    /* Write checkpoint content to file */
+    FILE *file = fopen(file_path, "w");
+    if (!file) {
+        LOG_ERROR("STORAGESERVER", "Failed to open file for writing: %s", strerror(errno));
+        free(checkpoint_content);
+        return -1;
+    }
+    
+    fprintf(file, "%s", checkpoint_content);
+    fclose(file);
+    free(checkpoint_content);
+    
+    /* Update metadata */
+    FileMetadata metadata;
+    char meta_path[1024];
+    snprintf(meta_path, sizeof(meta_path), "%s.meta", file_path);
+    
+    if (load_metadata(meta_path, &metadata) == 0) {
+        metadata.last_modified = time(NULL);
+        
+        /* Recalculate file stats */
+        char *updated_content = read_entire_file(file_path);
+        if (updated_content) {
+            metadata.file_size = get_file_size(file_path);
+            metadata.word_count = count_words(updated_content);
+            metadata.char_count = count_chars(updated_content);
+            free(updated_content);
+        }
+        
+        save_metadata(meta_path, &metadata);
+    }
+    
+    LOG_INFO("STORAGESERVER", "File reverted successfully to checkpoint: %s", checkpoint_tag);
+    return 0;
+}
+
+int storageserver_list_checkpoints(StorageServerState *ss, const char *filename, 
+                                    char *output, size_t max_len) {
+    LOG_INFO("STORAGESERVER", "Listing checkpoints for file: %s", filename);
+    
+    /* Build checkpoint directory path */
+    char checkpoint_dir[1024];
+    snprintf(checkpoint_dir, sizeof(checkpoint_dir), "%s/.checkpoints/%s", 
+             ss->data_dir, filename);
+    
+    /* Open checkpoint directory */
+    DIR *dir = opendir(checkpoint_dir);
+    if (!dir) {
+        LOG_WARNING("STORAGESERVER", "No checkpoints directory for file: %s", filename);
+        snprintf(output, max_len, "No checkpoints found for this file\n");
+        return 0;
+    }
+    
+    /* List all checkpoint files */
+    struct dirent *entry;
+    int offset = 0;
+    int checkpoint_count = 0;
+    
+    offset += snprintf(output + offset, max_len - offset, "Checkpoints for '%s':\n", filename);
+    
+    while ((entry = readdir(dir)) != NULL) {
+        /* Skip directories and metadata files */
+        if (entry->d_type == DT_DIR || strstr(entry->d_name, ".meta") != NULL) {
+            continue;
+        }
+        
+        /* Skip hidden files */
+        if (entry->d_name[0] == '.') {
+            continue;
+        }
+        
+        /* Read checkpoint metadata if available */
+        char meta_file[1024];
+        snprintf(meta_file, sizeof(meta_file), "%s/%s.meta", checkpoint_dir, entry->d_name);
+        
+        struct stat st;
+        char timestamp_str[64] = "Unknown";
+        
+        if (stat(meta_file, &st) == 0) {
+            FILE *mf = fopen(meta_file, "r");
+            if (mf) {
+                char line[256];
+                while (fgets(line, sizeof(line), mf)) {
+                    if (strncmp(line, "timestamp=", 10) == 0) {
+                        time_t ts = atol(line + 10);
+                        struct tm *tm_info = localtime(&ts);
+                        strftime(timestamp_str, sizeof(timestamp_str), "%Y-%m-%d %H:%M:%S", tm_info);
+                        break;
+                    }
+                }
+                fclose(mf);
+            }
+        }
+        
+        /* Add checkpoint to output */
+        offset += snprintf(output + offset, max_len - offset, 
+                          "--> %s (created: %s)\n", entry->d_name, timestamp_str);
+        checkpoint_count++;
+        
+        if ((size_t)offset >= max_len - 100) {
+            break;
+        }
+    }
+    
+    closedir(dir);
+    
+    if (checkpoint_count == 0) {
+        snprintf(output, max_len, "No checkpoints found for this file\n");
+    }
+    
+    LOG_INFO("STORAGESERVER", "Listed %d checkpoints for file: %s", checkpoint_count, filename);
     return 0;
 }
 

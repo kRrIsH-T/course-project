@@ -21,7 +21,18 @@ typedef enum {
     CMD_LIST_USERS,
     CMD_ADD_ACCESS,
     CMD_REM_ACCESS,
-    CMD_EXEC
+    CMD_EXEC,
+    CMD_CREATEFOLDER,
+    CMD_MOVE,
+    CMD_VIEWFOLDER,
+    CMD_CHECKPOINT,
+    CMD_VIEWCHECKPOINT,
+    CMD_REVERT,
+    CMD_LISTCHECKPOINTS,
+    CMD_REQUESTACCESS,
+    CMD_VIEWREQUESTS,
+    CMD_APPROVEACCESS,
+    CMD_DENYACCESS
 } CommandType;
 
 /* Response types from servers */
@@ -105,6 +116,7 @@ typedef struct {
 typedef struct {
     char filename[512];
     char owner[256];
+    char folder_path[1024];  /* Hierarchical folder path */
     time_t created_time;
     time_t last_modified;
     time_t last_accessed;
@@ -119,6 +131,15 @@ typedef struct {
     uint8_t read_access;
     uint8_t write_access;
 } ACLEntry;
+
+/* Access Request entry */
+typedef struct {
+    char filename[512];
+    char requester[256];
+    uint8_t write_access;  /* 0=read, 1=write */
+    time_t request_time;
+    uint8_t status;  /* 0=pending, 1=approved, 2=denied */
+} AccessRequest;
 
 /* ============================================
    CONSTANTS

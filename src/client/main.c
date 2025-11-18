@@ -32,6 +32,17 @@ void print_help() {
     printf("  ADDACCESS -W <file> <user>    - Add write access\n");
     printf("  REMACCESS <file> <user>       - Remove access\n");
     printf("  EXEC <filename>               - Execute file as commands\n");
+    printf("  CREATEFOLDER <foldername>     - Create new folder\n");
+    printf("  MOVE <filename> <foldername>  - Move file to folder\n");
+    printf("  VIEWFOLDER <foldername>       - List files in folder\n");
+    printf("  CHECKPOINT <file> <tag>       - Create checkpoint with tag\n");
+    printf("  VIEWCHECKPOINT <file> <tag>   - View checkpoint content\n");
+    printf("  REVERT <file> <tag>           - Revert file to checkpoint\n");
+    printf("  LISTCHECKPOINTS <file>        - List all checkpoints\n");
+    printf("  REQUESTACCESS <file> -R/-W    - Request read/write access\n");
+    printf("  VIEWREQUESTS                  - View pending access requests\n");
+    printf("  APPROVEACCESS <file> <user>   - Approve access request\n");
+    printf("  DENYACCESS <file> <user>      - Deny access request\n");
     printf("  HELP                          - Show this help\n");
     printf("  QUIT                          - Exit client\n");
     printf("====================================\n");
@@ -291,6 +302,119 @@ int main(int argc, char *argv[]) {
                 continue;
             }
             handle_exec(client, filename);
+            continue;
+        }
+        
+        if (strcmp(cmd, "CREATEFOLDER") == 0) {
+            char *foldername = strtok(NULL, " ");
+            if (!foldername) {
+                printf("ERROR: Folder name required\n");
+                continue;
+            }
+            handle_createfolder(client, foldername);
+            continue;
+        }
+        
+        if (strcmp(cmd, "MOVE") == 0) {
+            char *filename = strtok(NULL, " ");
+            char *foldername = strtok(NULL, " ");
+            if (!filename || !foldername) {
+                printf("ERROR: Filename and folder name required\n");
+                continue;
+            }
+            handle_move(client, filename, foldername);
+            continue;
+        }
+        
+        if (strcmp(cmd, "VIEWFOLDER") == 0) {
+            char *foldername = strtok(NULL, " ");
+            if (!foldername) {
+                printf("ERROR: Folder name required\n");
+                continue;
+            }
+            handle_viewfolder(client, foldername);
+            continue;
+        }
+        
+        if (strcmp(cmd, "CHECKPOINT") == 0) {
+            char *filename = strtok(NULL, " ");
+            char *checkpoint_tag = strtok(NULL, " ");
+            if (!filename || !checkpoint_tag) {
+                printf("ERROR: Filename and checkpoint tag required\n");
+                continue;
+            }
+            handle_checkpoint(client, filename, checkpoint_tag);
+            continue;
+        }
+        
+        if (strcmp(cmd, "VIEWCHECKPOINT") == 0) {
+            char *filename = strtok(NULL, " ");
+            char *checkpoint_tag = strtok(NULL, " ");
+            if (!filename || !checkpoint_tag) {
+                printf("ERROR: Filename and checkpoint tag required\n");
+                continue;
+            }
+            handle_viewcheckpoint(client, filename, checkpoint_tag);
+            continue;
+        }
+        
+        if (strcmp(cmd, "REVERT") == 0) {
+            char *filename = strtok(NULL, " ");
+            char *checkpoint_tag = strtok(NULL, " ");
+            if (!filename || !checkpoint_tag) {
+                printf("ERROR: Filename and checkpoint tag required\n");
+                continue;
+            }
+            handle_revert(client, filename, checkpoint_tag);
+            continue;
+        }
+        
+        if (strcmp(cmd, "LISTCHECKPOINTS") == 0) {
+            char *filename = strtok(NULL, " ");
+            if (!filename) {
+                printf("ERROR: Filename required\n");
+                continue;
+            }
+            handle_listcheckpoints(client, filename);
+            continue;
+        }
+        
+        if (strcmp(cmd, "REQUESTACCESS") == 0) {
+            char *filename = strtok(NULL, " ");
+            char *flag = strtok(NULL, " ");
+            if (!filename || !flag) {
+                printf("ERROR: Filename and flag (-R or -W) required\n");
+                continue;
+            }
+            uint8_t write_access = (strcmp(flag, "-W") == 0) ? 1 : 0;
+            handle_requestaccess(client, filename, write_access);
+            continue;
+        }
+        
+        if (strcmp(cmd, "VIEWREQUESTS") == 0) {
+            handle_viewrequests(client);
+            continue;
+        }
+        
+        if (strcmp(cmd, "APPROVEACCESS") == 0) {
+            char *filename = strtok(NULL, " ");
+            char *user = strtok(NULL, " ");
+            if (!filename || !user) {
+                printf("ERROR: Filename and username required\n");
+                continue;
+            }
+            handle_approveaccess(client, filename, user);
+            continue;
+        }
+        
+        if (strcmp(cmd, "DENYACCESS") == 0) {
+            char *filename = strtok(NULL, " ");
+            char *user = strtok(NULL, " ");
+            if (!filename || !user) {
+                printf("ERROR: Filename and username required\n");
+                continue;
+            }
+            handle_denyaccess(client, filename, user);
             continue;
         }
         

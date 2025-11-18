@@ -89,9 +89,20 @@ int storageserver_get_file_size(StorageServerState *ss, const char *filename);
 /* Client request handling */
 int storageserver_handle_client_request(StorageServerState *ss, int client_socket);
 
+/* Folder operations */
+int storageserver_create_folder(StorageServerState *ss, const char *foldername);
+int storageserver_move_file(StorageServerState *ss, const char *filename, const char *foldername);
+int storageserver_list_folder(StorageServerState *ss, const char *foldername, char *output, size_t max_len);
+int storageserver_create_checkpoint(StorageServerState *ss, const char *filename, const char *checkpoint_tag);
+int storageserver_view_checkpoint(StorageServerState *ss, const char *filename, const char *checkpoint_tag, char *output, size_t max_len);
+int storageserver_revert_checkpoint(StorageServerState *ss, const char *filename, const char *checkpoint_tag);
+int storageserver_list_checkpoints(StorageServerState *ss, const char *filename, char *output, size_t max_len);
+
 /* Replication (for bonus features) */
 int storageserver_replicate_file(StorageServerState *ss, const char *filename,
                                 const char *replica_ss_ip, uint16_t replica_ss_port);
 int storageserver_sync_with_replica(StorageServerState *ss, const char *replica_ss_id);
+int storageserver_replicate_all_files(StorageServerState *ss, const char *replica_ss_ip, uint16_t replica_ss_port);
+int storageserver_receive_replicated_file(StorageServerState *ss, const char *filename, const char *content);
 
 #endif /* STORAGESERVER_H */

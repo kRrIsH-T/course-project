@@ -18,6 +18,7 @@ typedef struct {
 /* File location mapping */
 typedef struct {
     char filename[512];
+    char folder_path[1024]; /* Hierarchical folder path */
     char ss_id[64]; /* Storage server ID where file is stored */
     char ss_ip[16];
     uint16_t ss_port;
@@ -59,6 +60,15 @@ typedef struct {
     int acl_count;
     int acl_capacity;
     
+    /* Access Requests */
+    AccessRequest *access_requests;
+    int request_count;
+    int request_capacity;
+    
+    /* Replication tracking */
+    char **ss_replicas;  /* Array of replica pairs: ss_id -> replica_ss_id */
+    int replica_count;
+    
     /* Cache for recent searches */
     void *search_cache; /* Implement LRU cache */
 } NameServerState;
@@ -83,6 +93,9 @@ int nameserver_create_file(NameServerState *ns, const char *filename,
 int nameserver_delete_file(NameServerState *ns, const char *filename);
 int nameserver_list_files(NameServerState *ns, const char *username, uint8_t flags,
                          char *output_buffer, size_t max_len);
+
+/* Cleanup helpers */
+void nameserver_delete_all_files(NameServerState *ns);
 
 /* Client operations */
 int nameserver_handle_client_request(NameServerState *ns, int client_socket,
@@ -115,5 +128,22 @@ int process_stream_command(NameServerState *ns, int client_socket, const ClientR
 int process_exec_command(NameServerState *ns, int client_socket, const ClientRequest *req);
 int process_add_access_command(NameServerState *ns, int client_socket, const ClientRequest *req);
 int process_rem_access_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_createfolder_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_move_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_viewfolder_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_checkpoint_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_viewcheckpoint_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_revert_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_listcheckpoints_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_requestaccess_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_viewrequests_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_approveaccess_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+int process_denyaccess_command(NameServerState *ns, int client_socket, const ClientRequest *req);
+
+/* Replication management */
+int nameserver_setup_replication(NameServerState *ns, const char *ss_id, const char *replica_ss_id);
+int nameserver_replicate_to_backup(NameServerState *ns, const char *ss_id, const char *filename);
+int nameserver_sync_after_recovery(NameServerState *ns, const char *ss_id);
+char* nameserver_get_replica(NameServerState *ns, const char *ss_id);
 
 #endif /* NAMESERVER_H */

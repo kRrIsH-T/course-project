@@ -3,6 +3,7 @@
  * Central coordinator for the distributed file system
  */
 
+#define _DEFAULT_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,10 +11,42 @@
 #include <pthread.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
+#include <time.h>
+#include <dirent.h>
+#include <sys/stat.h>
 #include "nameserver.h"
 #include "network.h"
 #include "logging.h"
 #include "utils.h"
+
+/* Helper to recursively delete directory contents */
+static void delete_directory_contents(const char *path) {
+    DIR *dir = opendir(path);
+    if (!dir) return;
+    
+    struct dirent *entry;
+    while ((entry = readdir(dir)) != NULL) {
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+            continue;
+        }
+        
+        char filepath[1024];
+        snprintf(filepath, sizeof(filepath), "%s/%s", path, entry->d_name);
+        
+        struct stat st;
+        if (stat(filepath, &st) == 0) {
+            if (S_ISDIR(st.st_mode)) {
+                /* Recursively delete subdirectory */
+                delete_directory_contents(filepath);
+                rmdir(filepath);
+            } else {
+                /* Delete file */
+                unlink(filepath);
+            }
+        }
+    }
+    closedir(dir);
+}
 
 /* Name Server initialization */
 NameServerState* nameserver_init(const char *ip, uint16_t port) {
@@ -71,6 +104,34 @@ NameServerState* nameserver_init(const char *ip, uint16_t port) {
         return NULL;
     }
     
+    /* Initialize access requests array */
+    ns->request_capacity = 100;
+    ns->request_count = 0;
+    ns->access_requests = (AccessRequest *)calloc(ns->request_capacity, sizeof(AccessRequest));
+    if (!ns->access_requests) {
+        LOG_ERROR("NAMESERVER", "Failed to allocate access requests array");
+        free(ns->file_acls);
+        free(ns->connected_users);
+        free(ns->storage_servers);
+        free(ns->file_locations);
+        free(ns);
+        return NULL;
+    }
+    
+    /* Initialize replication array */
+    ns->replica_count = 0;
+    ns->ss_replicas = (char **)calloc(100, sizeof(char *));
+    if (!ns->ss_replicas) {
+        LOG_ERROR("NAMESERVER", "Failed to allocate replication array");
+        free(ns->access_requests);
+        free(ns->file_acls);
+        free(ns->connected_users);
+        free(ns->storage_servers);
+        free(ns->file_locations);
+        free(ns);
+        return NULL;
+    }
+    
     /* Initialize search cache (using HashMap for simplicity) */
     ns->search_cache = hashmap_create(100);
     
@@ -82,6 +143,28 @@ NameServerState* nameserver_init(const char *ip, uint16_t port) {
 
 void nameserver_cleanup(NameServerState *ns) {
     if (ns) {
+        /* Delete all files from storage server data directories */
+        LOG_INFO("NAMESERVER", "Cleaning up: deleting all files from storage servers");
+        printf("Cleaning up: removing all storage server data...\n");
+        
+        /* Delete from all registered storage server data directories */
+        for (int i = 0; i < ns->ss_count; i++) {
+            /* Construct data directory path - assuming standard format */
+            char data_dir[512];
+            snprintf(data_dir, sizeof(data_dir), "data/%s", ns->storage_servers[i].ss_id);
+            
+            LOG_INFO("NAMESERVER", "Deleting contents of %s", data_dir);
+            delete_directory_contents(data_dir);
+        }
+        
+        /* Also clean common data directories */
+        delete_directory_contents("data/ss_default");
+        delete_directory_contents("data/ss1");
+        delete_directory_contents("data/ss2");
+        delete_directory_contents("data/test_ss");
+        
+        printf("All storage server files deleted.\n");
+        
         if (ns->server_socket >= 0) close(ns->server_socket);
         if (ns->storage_servers) free(ns->storage_servers);
         if (ns->file_locations) free(ns->file_locations);
@@ -103,6 +186,13 @@ void nameserver_cleanup(NameServerState *ns) {
                 if (ns->file_acls[i].write_users) free(ns->file_acls[i].write_users);
             }
             free(ns->file_acls);
+        }
+        if (ns->access_requests) free(ns->access_requests);
+        if (ns->ss_replicas) {
+            for (int i = 0; i < ns->replica_count; i++) {
+                if (ns->ss_replicas[i]) free(ns->ss_replicas[i]);
+            }
+            free(ns->ss_replicas);
         }
         if (ns->search_cache) hashmap_free((HashMap *)ns->search_cache);
         free(ns);
@@ -580,6 +670,28 @@ int nameserver_handle_client_request(NameServerState *ns, int client_socket,
             return process_add_access_command(ns, client_socket, req);
         case CMD_REM_ACCESS:
             return process_rem_access_command(ns, client_socket, req);
+        case CMD_CREATEFOLDER:
+            return process_createfolder_command(ns, client_socket, req);
+        case CMD_MOVE:
+            return process_move_command(ns, client_socket, req);
+        case CMD_VIEWFOLDER:
+            return process_viewfolder_command(ns, client_socket, req);
+        case CMD_CHECKPOINT:
+            return process_checkpoint_command(ns, client_socket, req);
+        case CMD_VIEWCHECKPOINT:
+            return process_viewcheckpoint_command(ns, client_socket, req);
+        case CMD_REVERT:
+            return process_revert_command(ns, client_socket, req);
+        case CMD_LISTCHECKPOINTS:
+            return process_listcheckpoints_command(ns, client_socket, req);
+        case CMD_REQUESTACCESS:
+            return process_requestaccess_command(ns, client_socket, req);
+        case CMD_VIEWREQUESTS:
+            return process_viewrequests_command(ns, client_socket, req);
+        case CMD_APPROVEACCESS:
+            return process_approveaccess_command(ns, client_socket, req);
+        case CMD_DENYACCESS:
+            return process_denyaccess_command(ns, client_socket, req);
         default:
             LOG_ERROR("NAMESERVER", "Unknown command type: %d", req->cmd_type);
             return -1;
@@ -767,7 +879,7 @@ int nameserver_add_access(NameServerState *ns, const char *filename,
     }
     
     if (write_access) {
-        /* Add write access (implies read access) */
+        /* Add write access (also implies read access) */
         /* Check if already has write access */
         for (int i = 0; i < acl->write_count; i++) {
             if (strcmp(acl->write_users[i], username) == 0) {
@@ -781,7 +893,7 @@ int nameserver_add_access(NameServerState *ns, const char *filename,
         strcpy(acl->write_users[acl->write_count], username);
         acl->write_count++;
         
-        /* Also ensure read access */
+        /* Also ensure read access (write implies read) */
         int has_read = 0;
         for (int i = 0; i < acl->read_count; i++) {
             if (strcmp(acl->read_users[i], username) == 0) {
@@ -797,7 +909,7 @@ int nameserver_add_access(NameServerState *ns, const char *filename,
         
         LOG_INFO("NAMESERVER", "Added write access for %s to file %s", username, filename);
     } else {
-        /* Add read-only access */
+        /* Add read-only access (does NOT grant write) */
         /* Check if already has read access */
         for (int i = 0; i < acl->read_count; i++) {
             if (strcmp(acl->read_users[i], username) == 0) {
@@ -806,11 +918,12 @@ int nameserver_add_access(NameServerState *ns, const char *filename,
             }
         }
         
+        /* Add to read_users only */
         acl->read_users[acl->read_count] = (char *)malloc(strlen(username) + 1);
         strcpy(acl->read_users[acl->read_count], username);
         acl->read_count++;
         
-        LOG_INFO("NAMESERVER", "Added read access for %s to file %s", username, filename);
+        LOG_INFO("NAMESERVER", "Added read-only access for %s to file %s", username, filename);
     }
     
     return 0;
@@ -1340,5 +1453,783 @@ int process_rem_access_command(NameServerState *ns, int client_socket, const Cli
     
     const char *success_msg = "OK: Access removed\n";
     send_message(client_socket, success_msg, strlen(success_msg));
+    return 0;
+}
+
+int process_createfolder_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing CREATEFOLDER command for user %s, folder: %s", 
+             req->username, req->filename);
+    
+    /* The folder name is in req->filename field */
+    const char *foldername = req->filename;
+    
+    /* Find an active storage server to create the folder */
+    if (ns->ss_count == 0) {
+        LOG_ERROR("NAMESERVER", "No storage servers available");
+        const char *error_msg = "ERROR: No storage servers available\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Use the first active storage server (or implement load balancing) */
+    StorageServerEntry *target_ss = NULL;
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (ns->storage_servers[i].is_active) {
+            target_ss = &ns->storage_servers[i];
+            break;
+        }
+    }
+    
+    if (!target_ss) {
+        LOG_ERROR("NAMESERVER", "No active storage servers found");
+        const char *error_msg = "ERROR: No active storage servers\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Connect to storage server */
+    int ss_socket = create_client_socket(target_ss->ip, target_ss->client_port);
+    if (ss_socket < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to connect to storage server");
+        const char *error_msg = "ERROR: Storage server unavailable\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Send CREATEFOLDER request to storage server */
+    char ss_request[1024];
+    snprintf(ss_request, sizeof(ss_request), "CREATEFOLDER|%s|%s", req->username, foldername);
+    
+    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to send CREATEFOLDER request to storage server");
+        close(ss_socket);
+        const char *error_msg = "ERROR: Failed to communicate with storage server\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Receive response from storage server */
+    char ss_response[1024];
+    int bytes = recv_message(ss_socket, ss_response, sizeof(ss_response) - 1);
+    close(ss_socket);
+    
+    if (bytes <= 0) {
+        LOG_ERROR("NAMESERVER", "Failed to receive response from storage server");
+        const char *error_msg = "ERROR: Storage server error\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    ss_response[bytes] = '\0';
+    
+    /* Forward response to client */
+    send_message(client_socket, ss_response, strlen(ss_response));
+    
+    if (strncmp(ss_response, "OK", 2) == 0) {
+        LOG_INFO("NAMESERVER", "Folder %s created successfully", foldername);
+        return 0;
+    } else {
+        LOG_ERROR("NAMESERVER", "Failed to create folder: %s", foldername);
+        return -1;
+    }
+}
+
+int process_move_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing MOVE command for user %s, file: %s to folder: %s", 
+             req->username, req->filename, req->extra_data);
+    
+    const char *filename = req->filename;
+    const char *foldername = req->extra_data;
+    
+    /* Check write access permissions (moving requires write permission) */
+    if (nameserver_check_access(ns, filename, req->username, 1) != 0) {
+        LOG_ERROR("NAMESERVER", "Write access denied for user %s to file %s", req->username, filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    char ss_id[64];
+    
+    int result = nameserver_file_lookup(ns, filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Get SS ID from file_locations */
+    for (int i = 0; i < ns->file_count; i++) {
+        if (strcmp(ns->file_locations[i].filename, filename) == 0) {
+            strncpy(ss_id, ns->file_locations[i].ss_id, sizeof(ss_id) - 1);
+            break;
+        }
+    }
+    
+    /* Connect to storage server */
+    int ss_socket = create_client_socket(ss_ip, ss_port);
+    if (ss_socket < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to connect to storage server");
+        const char *error_msg = "ERROR: Storage server unavailable\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Send MOVE request to storage server */
+    char ss_request[1024];
+    snprintf(ss_request, sizeof(ss_request), "MOVE|%s|%s|%s", req->username, filename, foldername);
+    
+    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to send MOVE request to storage server");
+        close(ss_socket);
+        const char *error_msg = "ERROR: Failed to communicate with storage server\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Receive response from storage server */
+    char ss_response[1024];
+    int bytes = recv_message(ss_socket, ss_response, sizeof(ss_response) - 1);
+    close(ss_socket);
+    
+    if (bytes <= 0) {
+        LOG_ERROR("NAMESERVER", "Failed to receive response from storage server");
+        const char *error_msg = "ERROR: Storage server error\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    ss_response[bytes] = '\0';
+    
+    /* Update folder_path in file_locations if successful */
+    if (strncmp(ss_response, "OK", 2) == 0) {
+        for (int i = 0; i < ns->file_count; i++) {
+            if (strcmp(ns->file_locations[i].filename, filename) == 0) {
+                strncpy(ns->file_locations[i].folder_path, foldername, 
+                        sizeof(ns->file_locations[i].folder_path) - 1);
+                LOG_INFO("NAMESERVER", "Updated folder path for file %s to %s", filename, foldername);
+                break;
+            }
+        }
+    }
+    
+    /* Forward response to client */
+    send_message(client_socket, ss_response, strlen(ss_response));
+    
+    if (strncmp(ss_response, "OK", 2) == 0) {
+        LOG_INFO("NAMESERVER", "File %s moved to folder %s successfully", filename, foldername);
+        return 0;
+    } else {
+        LOG_ERROR("NAMESERVER", "Failed to move file: %s", filename);
+        return -1;
+    }
+}
+
+int process_viewfolder_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing VIEWFOLDER command for user %s, folder: %s", 
+             req->username, req->filename);
+    
+    const char *foldername = req->filename;
+    
+    /* Build list of files in this folder that the user has access to */
+    char output[8192];
+    int offset = 0;
+    int file_count = 0;
+    
+    offset += snprintf(output + offset, sizeof(output) - offset, 
+                      "Files in folder '%s':\n", foldername);
+    
+    for (int i = 0; i < ns->file_count; i++) {
+        /* Check if file is in the requested folder */
+        if (strcmp(ns->file_locations[i].folder_path, foldername) == 0) {
+            /* Check if user has access to this file */
+            if (nameserver_check_access(ns, ns->file_locations[i].filename, req->username, 0) == 0) {
+                offset += snprintf(output + offset, sizeof(output) - offset,
+                                 "--> %s\n", ns->file_locations[i].filename);
+                file_count++;
+            }
+        }
+    }
+    
+    if (file_count == 0) {
+        offset += snprintf(output + offset, sizeof(output) - offset, 
+                          "(No accessible files in this folder)\n");
+    }
+    
+    /* Send response to client */
+    send_message(client_socket, output, strlen(output));
+    
+    LOG_INFO("NAMESERVER", "Listed %d files in folder %s for user %s", 
+             file_count, foldername, req->username);
+    return 0;
+}
+
+int process_checkpoint_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing CHECKPOINT command for user %s, file: %s, tag: %s", 
+             req->username, req->filename, req->extra_data);
+    
+    const char *filename = req->filename;
+    const char *checkpoint_tag = req->extra_data;
+    
+    /* Check write access permissions (checkpointing requires write permission) */
+    if (nameserver_check_access(ns, filename, req->username, 1) != 0) {
+        LOG_ERROR("NAMESERVER", "Write access denied for user %s to file %s", req->username, filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Connect to storage server */
+    int ss_socket = create_client_socket(ss_ip, ss_port);
+    if (ss_socket < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to connect to storage server");
+        const char *error_msg = "ERROR: Storage server unavailable\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Send CHECKPOINT request to storage server */
+    char ss_request[1024];
+    snprintf(ss_request, sizeof(ss_request), "CHECKPOINT|%s|%s|%s", 
+             req->username, filename, checkpoint_tag);
+    
+    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to send CHECKPOINT request to storage server");
+        close(ss_socket);
+        const char *error_msg = "ERROR: Failed to communicate with storage server\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Receive response from storage server */
+    char ss_response[1024];
+    int bytes = recv_message(ss_socket, ss_response, sizeof(ss_response) - 1);
+    close(ss_socket);
+    
+    if (bytes <= 0) {
+        LOG_ERROR("NAMESERVER", "Failed to receive response from storage server");
+        const char *error_msg = "ERROR: Storage server error\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    ss_response[bytes] = '\0';
+    
+    /* Forward response to client */
+    send_message(client_socket, ss_response, strlen(ss_response));
+    
+    if (strncmp(ss_response, "OK", 2) == 0) {
+        LOG_INFO("NAMESERVER", "Checkpoint created for file %s with tag %s", filename, checkpoint_tag);
+        return 0;
+    } else {
+        LOG_ERROR("NAMESERVER", "Failed to create checkpoint");
+        return -1;
+    }
+}
+
+int process_viewcheckpoint_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing VIEWCHECKPOINT command for user %s, file: %s, tag: %s", 
+             req->username, req->filename, req->extra_data);
+    
+    const char *filename = req->filename;
+    const char *checkpoint_tag = req->extra_data;
+    
+    /* Check read access permissions */
+    if (nameserver_check_access(ns, filename, req->username, 0) != 0) {
+        LOG_ERROR("NAMESERVER", "Read access denied for user %s to file %s", req->username, filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Connect to storage server */
+    int ss_socket = create_client_socket(ss_ip, ss_port);
+    if (ss_socket < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to connect to storage server");
+        const char *error_msg = "ERROR: Storage server unavailable\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Send VIEWCHECKPOINT request to storage server */
+    char ss_request[1024];
+    snprintf(ss_request, sizeof(ss_request), "VIEWCHECKPOINT|%s|%s|%s", 
+             req->username, filename, checkpoint_tag);
+    
+    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to send VIEWCHECKPOINT request to storage server");
+        close(ss_socket);
+        const char *error_msg = "ERROR: Failed to communicate with storage server\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Receive response from storage server */
+    char ss_response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(ss_socket, ss_response, sizeof(ss_response) - 1);
+    close(ss_socket);
+    
+    if (bytes <= 0) {
+        LOG_ERROR("NAMESERVER", "Failed to receive response from storage server");
+        const char *error_msg = "ERROR: Storage server error\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    ss_response[bytes] = '\0';
+    
+    /* Forward response to client */
+    send_message(client_socket, ss_response, strlen(ss_response));
+    
+    LOG_INFO("NAMESERVER", "Checkpoint view completed for file %s, tag %s", filename, checkpoint_tag);
+    return 0;
+}
+
+int process_revert_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing REVERT command for user %s, file: %s, tag: %s", 
+             req->username, req->filename, req->extra_data);
+    
+    const char *filename = req->filename;
+    const char *checkpoint_tag = req->extra_data;
+    
+    /* Check write access permissions (reverting requires write permission) */
+    if (nameserver_check_access(ns, filename, req->username, 1) != 0) {
+        LOG_ERROR("NAMESERVER", "Write access denied for user %s to file %s", req->username, filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Connect to storage server */
+    int ss_socket = create_client_socket(ss_ip, ss_port);
+    if (ss_socket < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to connect to storage server");
+        const char *error_msg = "ERROR: Storage server unavailable\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Send REVERT request to storage server */
+    char ss_request[1024];
+    snprintf(ss_request, sizeof(ss_request), "REVERT|%s|%s|%s", 
+             req->username, filename, checkpoint_tag);
+    
+    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to send REVERT request to storage server");
+        close(ss_socket);
+        const char *error_msg = "ERROR: Failed to communicate with storage server\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Receive response from storage server */
+    char ss_response[1024];
+    int bytes = recv_message(ss_socket, ss_response, sizeof(ss_response) - 1);
+    close(ss_socket);
+    
+    if (bytes <= 0) {
+        LOG_ERROR("NAMESERVER", "Failed to receive response from storage server");
+        const char *error_msg = "ERROR: Storage server error\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    ss_response[bytes] = '\0';
+    
+    /* Forward response to client */
+    send_message(client_socket, ss_response, strlen(ss_response));
+    
+    if (strncmp(ss_response, "OK", 2) == 0) {
+        LOG_INFO("NAMESERVER", "File %s reverted to checkpoint %s", filename, checkpoint_tag);
+        return 0;
+    } else {
+        LOG_ERROR("NAMESERVER", "Failed to revert file");
+        return -1;
+    }
+}
+
+int process_listcheckpoints_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing LISTCHECKPOINTS command for user %s, file: %s", 
+             req->username, req->filename);
+    
+    const char *filename = req->filename;
+    
+    /* Check read access permissions */
+    if (nameserver_check_access(ns, filename, req->username, 0) != 0) {
+        LOG_ERROR("NAMESERVER", "Read access denied for user %s to file %s", req->username, filename);
+        const char *error_msg = "ERROR: Access denied\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Look up file location */
+    char ss_ip[16];
+    uint16_t ss_port;
+    
+    int result = nameserver_file_lookup(ns, filename, ss_ip, &ss_port);
+    if (result != 0) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Connect to storage server */
+    int ss_socket = create_client_socket(ss_ip, ss_port);
+    if (ss_socket < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to connect to storage server");
+        const char *error_msg = "ERROR: Storage server unavailable\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Send LISTCHECKPOINTS request to storage server */
+    char ss_request[1024];
+    snprintf(ss_request, sizeof(ss_request), "LISTCHECKPOINTS|%s|%s|", 
+             req->username, filename);
+    
+    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
+        LOG_ERROR("NAMESERVER", "Failed to send LISTCHECKPOINTS request to storage server");
+        close(ss_socket);
+        const char *error_msg = "ERROR: Failed to communicate with storage server\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Receive response from storage server */
+    char ss_response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(ss_socket, ss_response, sizeof(ss_response) - 1);
+    close(ss_socket);
+    
+    if (bytes <= 0) {
+        LOG_ERROR("NAMESERVER", "Failed to receive response from storage server");
+        const char *error_msg = "ERROR: Storage server error\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    ss_response[bytes] = '\0';
+    
+    /* Forward response to client */
+    send_message(client_socket, ss_response, strlen(ss_response));
+    
+    LOG_INFO("NAMESERVER", "Checkpoint list sent for file %s", filename);
+    return 0;
+}
+
+int process_requestaccess_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing REQUESTACCESS command for user %s, file: %s", 
+             req->username, req->filename);
+    
+    const char *filename = req->filename;
+    uint8_t write_access = (uint8_t)atoi(req->extra_data);
+    
+    /* Check if file exists */
+    int file_exists = 0;
+    for (int i = 0; i < ns->file_count; i++) {
+        if (strcmp(ns->file_locations[i].filename, filename) == 0) {
+            file_exists = 1;
+            break;
+        }
+    }
+    
+    if (!file_exists) {
+        LOG_ERROR("NAMESERVER", "File not found: %s", filename);
+        const char *error_msg = "ERROR: File not found\n";
+        send_message(client_socket, error_msg, strlen(error_msg));
+        return -1;
+    }
+    
+    /* Check if user already has access */
+    if (nameserver_check_access(ns, filename, req->username, write_access) == 0) {
+        const char *msg = "ERROR: You already have this level of access\n";
+        send_message(client_socket, msg, strlen(msg));
+        return -1;
+    }
+    
+    /* Check if request already exists */
+    for (int i = 0; i < ns->request_count; i++) {
+        if (strcmp(ns->access_requests[i].filename, filename) == 0 &&
+            strcmp(ns->access_requests[i].requester, req->username) == 0 &&
+            ns->access_requests[i].status == 0) {  /* Pending */
+            const char *msg = "ERROR: Request already pending\n";
+            send_message(client_socket, msg, strlen(msg));
+            return -1;
+        }
+    }
+    
+    /* Expand array if needed */
+    if (ns->request_count >= ns->request_capacity) {
+        ns->request_capacity *= 2;
+        AccessRequest *new_requests = realloc(ns->access_requests, 
+                                              ns->request_capacity * sizeof(AccessRequest));
+        if (!new_requests) {
+            LOG_ERROR("NAMESERVER", "Failed to expand access_requests array");
+            const char *error_msg = "ERROR: Server memory error\n";
+            send_message(client_socket, error_msg, strlen(error_msg));
+            return -1;
+        }
+        ns->access_requests = new_requests;
+    }
+    
+    /* Create new access request */
+    AccessRequest *new_req = &ns->access_requests[ns->request_count];
+    strncpy(new_req->filename, filename, sizeof(new_req->filename) - 1);
+    strncpy(new_req->requester, req->username, sizeof(new_req->requester) - 1);
+    new_req->write_access = write_access;
+    new_req->request_time = time(NULL);
+    new_req->status = 0;  /* Pending */
+    
+    ns->request_count++;
+    
+    const char *msg = "OK: Access request submitted\n";
+    send_message(client_socket, msg, strlen(msg));
+    
+    LOG_INFO("NAMESERVER", "Access request created for file %s by user %s (write: %d)", 
+             filename, req->username, write_access);
+    return 0;
+}
+
+int process_viewrequests_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing VIEWREQUESTS command for user %s", req->username);
+    
+    /* Build list of pending requests for files owned by this user */
+    char output[8192];
+    int offset = 0;
+    int request_count = 0;
+    
+    offset += snprintf(output + offset, sizeof(output) - offset, 
+                      "Pending access requests for your files:\n");
+    
+    for (int i = 0; i < ns->request_count; i++) {
+        if (ns->access_requests[i].status != 0) continue;  /* Skip non-pending */
+        
+        /* Check if user is the owner of the file */
+        FileACL *acl = NULL;
+        for (int j = 0; j < ns->acl_count; j++) {
+            if (strcmp(ns->file_acls[j].filename, ns->access_requests[i].filename) == 0) {
+                acl = &ns->file_acls[j];
+                break;
+            }
+        }
+        
+        if (acl && strcmp(acl->owner, req->username) == 0) {
+            offset += snprintf(output + offset, sizeof(output) - offset,
+                             "--> File: %s, User: %s, Access: %s, Time: %ld\n",
+                             ns->access_requests[i].filename,
+                             ns->access_requests[i].requester,
+                             ns->access_requests[i].write_access ? "WRITE" : "READ",
+                             (long)ns->access_requests[i].request_time);
+            request_count++;
+        }
+    }
+    
+    if (request_count == 0) {
+        offset += snprintf(output + offset, sizeof(output) - offset, 
+                          "(No pending requests)\n");
+    }
+    
+    send_message(client_socket, output, strlen(output));
+    
+    LOG_INFO("NAMESERVER", "Listed %d pending requests for user %s", request_count, req->username);
+    return 0;
+}
+
+int process_approveaccess_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing APPROVEACCESS command for user %s, file: %s, requester: %s", 
+             req->username, req->filename, req->extra_data);
+    
+    const char *filename = req->filename;
+    const char *requester = req->extra_data;
+    
+    /* Find the file's ACL */
+    FileACL *acl = NULL;
+    for (int i = 0; i < ns->acl_count; i++) {
+        if (strcmp(ns->file_acls[i].filename, filename) == 0) {
+            acl = &ns->file_acls[i];
+            break;
+        }
+    }
+    
+    if (!acl) {
+        const char *msg = "ERROR: File not found\n";
+        send_message(client_socket, msg, strlen(msg));
+        return -1;
+    }
+    
+    /* Check if requester is owner */
+    if (strcmp(acl->owner, req->username) != 0) {
+        const char *msg = "ERROR: Only owner can approve access requests\n";
+        send_message(client_socket, msg, strlen(msg));
+        return -1;
+    }
+    
+    /* Find the pending request */
+    AccessRequest *access_req = NULL;
+    int req_idx = -1;
+    for (int i = 0; i < ns->request_count; i++) {
+        if (strcmp(ns->access_requests[i].filename, filename) == 0 &&
+            strcmp(ns->access_requests[i].requester, requester) == 0 &&
+            ns->access_requests[i].status == 0) {  /* Pending */
+            access_req = &ns->access_requests[i];
+            req_idx = i;
+            break;
+        }
+    }
+    
+    if (!access_req) {
+        const char *msg = "ERROR: No pending request found\n";
+        send_message(client_socket, msg, strlen(msg));
+        return -1;
+    }
+    
+    /* Add user to ACL */
+    if (access_req->write_access) {
+        /* Add write access (also implies read) */
+        /* Check if already has write access to avoid duplicates */
+        int has_write = 0;
+        for (int i = 0; i < acl->write_count; i++) {
+            if (strcmp(acl->write_users[i], requester) == 0) {
+                has_write = 1;
+                break;
+            }
+        }
+        if (!has_write && acl->write_count < 100) {
+            acl->write_users[acl->write_count] = strdup(requester);
+            acl->write_count++;
+        }
+        
+        /* Also add read access (write implies read) */
+        int has_read = 0;
+        for (int i = 0; i < acl->read_count; i++) {
+            if (strcmp(acl->read_users[i], requester) == 0) {
+                has_read = 1;
+                break;
+            }
+        }
+        if (!has_read && acl->read_count < 100) {
+            acl->read_users[acl->read_count] = strdup(requester);
+            acl->read_count++;
+        }
+    } else {
+        /* Add read-only access (does NOT grant write) */
+        /* Check if already has read access to avoid duplicates */
+        int has_read = 0;
+        for (int i = 0; i < acl->read_count; i++) {
+            if (strcmp(acl->read_users[i], requester) == 0) {
+                has_read = 1;
+                break;
+            }
+        }
+        if (!has_read && acl->read_count < 100) {
+            acl->read_users[acl->read_count] = strdup(requester);
+            acl->read_count++;
+        }
+    }
+    
+    /* Mark request as approved */
+    access_req->status = 1;
+    
+    const char *msg = "OK: Access approved\n";
+    send_message(client_socket, msg, strlen(msg));
+    
+    LOG_INFO("NAMESERVER", "Access approved for file %s to user %s (write: %d)", 
+             filename, requester, access_req->write_access);
+    return 0;
+}
+
+int process_denyaccess_command(NameServerState *ns, int client_socket, const ClientRequest *req) {
+    LOG_INFO("NAMESERVER", "Processing DENYACCESS command for user %s, file: %s, requester: %s", 
+             req->username, req->filename, req->extra_data);
+    
+    const char *filename = req->filename;
+    const char *requester = req->extra_data;
+    
+    /* Find the file's ACL */
+    FileACL *acl = NULL;
+    for (int i = 0; i < ns->acl_count; i++) {
+        if (strcmp(ns->file_acls[i].filename, filename) == 0) {
+            acl = &ns->file_acls[i];
+            break;
+        }
+    }
+    
+    if (!acl) {
+        const char *msg = "ERROR: File not found\n";
+        send_message(client_socket, msg, strlen(msg));
+        return -1;
+    }
+    
+    /* Check if requester is owner */
+    if (strcmp(acl->owner, req->username) != 0) {
+        const char *msg = "ERROR: Only owner can deny access requests\n";
+        send_message(client_socket, msg, strlen(msg));
+        return -1;
+    }
+    
+    /* Find the pending request */
+    AccessRequest *access_req = NULL;
+    for (int i = 0; i < ns->request_count; i++) {
+        if (strcmp(ns->access_requests[i].filename, filename) == 0 &&
+            strcmp(ns->access_requests[i].requester, requester) == 0 &&
+            ns->access_requests[i].status == 0) {  /* Pending */
+            access_req = &ns->access_requests[i];
+            break;
+        }
+    }
+    
+    if (!access_req) {
+        const char *msg = "ERROR: No pending request found\n";
+        send_message(client_socket, msg, strlen(msg));
+        return -1;
+    }
+    
+    /* Mark request as denied */
+    access_req->status = 2;
+    
+    const char *msg = "OK: Access denied\n";
+    send_message(client_socket, msg, strlen(msg));
+    
+    LOG_INFO("NAMESERVER", "Access denied for file %s to user %s", filename, requester);
     return 0;
 }

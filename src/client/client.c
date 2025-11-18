@@ -296,7 +296,6 @@ int handle_write(ClientState *client, const char *filename, int sentence_num, co
     if (updates && strlen(updates) > 0) {
         /* Convert updates format from "REPLACE 0 Hello\nREPLACE 1 world" 
          * to "sentence_num:0 R Hello;1 R world" */
-        char formatted_updates[MAX_BUFFER_SIZE];
         char temp_updates[MAX_BUFFER_SIZE];
         strncpy(temp_updates, updates, sizeof(temp_updates) - 1);
         
@@ -880,6 +879,342 @@ int handle_exec(ClientState *client, const char *filename) {
     
     close(ss_socket);
     return 0;
+}
+
+int handle_createfolder(ClientState *client, const char *foldername) {
+    LOG_INFO("CLIENT", "Handling CREATEFOLDER command for folder: %s", foldername);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_CREATEFOLDER;
+    strncpy(req.filename, foldername, sizeof(req.filename) - 1); /* Using filename field for folder name */
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send CREATEFOLDER request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive CREATEFOLDER response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
+}
+
+int handle_move(ClientState *client, const char *filename, const char *foldername) {
+    LOG_INFO("CLIENT", "Handling MOVE command for file: %s to folder: %s", filename, foldername);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_MOVE;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    strncpy(req.extra_data, foldername, sizeof(req.extra_data) - 1); /* folder name in extra_data */
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send MOVE request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive MOVE response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
+}
+
+int handle_viewfolder(ClientState *client, const char *foldername) {
+    LOG_INFO("CLIENT", "Handling VIEWFOLDER command for folder: %s", foldername);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_VIEWFOLDER;
+    strncpy(req.filename, foldername, sizeof(req.filename) - 1); /* Using filename field for folder name */
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send VIEWFOLDER request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive VIEWFOLDER response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return 0;
+}
+
+int handle_checkpoint(ClientState *client, const char *filename, const char *checkpoint_tag) {
+    LOG_INFO("CLIENT", "Handling CHECKPOINT command for file: %s, tag: %s", filename, checkpoint_tag);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_CHECKPOINT;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    strncpy(req.extra_data, checkpoint_tag, sizeof(req.extra_data) - 1);
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send CHECKPOINT request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive CHECKPOINT response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
+}
+
+int handle_viewcheckpoint(ClientState *client, const char *filename, const char *checkpoint_tag) {
+    LOG_INFO("CLIENT", "Handling VIEWCHECKPOINT command for file: %s, tag: %s", filename, checkpoint_tag);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_VIEWCHECKPOINT;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    strncpy(req.extra_data, checkpoint_tag, sizeof(req.extra_data) - 1);
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send VIEWCHECKPOINT request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive VIEWCHECKPOINT response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return 0;
+}
+
+int handle_revert(ClientState *client, const char *filename, const char *checkpoint_tag) {
+    LOG_INFO("CLIENT", "Handling REVERT command for file: %s, tag: %s", filename, checkpoint_tag);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_REVERT;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    strncpy(req.extra_data, checkpoint_tag, sizeof(req.extra_data) - 1);
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send REVERT request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive REVERT response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
+}
+
+int handle_listcheckpoints(ClientState *client, const char *filename) {
+    LOG_INFO("CLIENT", "Handling LISTCHECKPOINTS command for file: %s", filename);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_LISTCHECKPOINTS;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send LISTCHECKPOINTS request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive LISTCHECKPOINTS response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return 0;
+}
+
+int handle_requestaccess(ClientState *client, const char *filename, uint8_t write_access) {
+    LOG_INFO("CLIENT", "Handling REQUESTACCESS command for file: %s (write: %d)", filename, write_access);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_REQUESTACCESS;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    snprintf(req.extra_data, sizeof(req.extra_data), "%d", write_access);
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send REQUESTACCESS request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive REQUESTACCESS response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
+}
+
+int handle_viewrequests(ClientState *client) {
+    LOG_INFO("CLIENT", "Handling VIEWREQUESTS command");
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_VIEWREQUESTS;
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send VIEWREQUESTS request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive VIEWREQUESTS response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return 0;
+}
+
+int handle_approveaccess(ClientState *client, const char *filename, const char *requester) {
+    LOG_INFO("CLIENT", "Handling APPROVEACCESS command for file: %s, user: %s", filename, requester);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_APPROVEACCESS;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    strncpy(req.extra_data, requester, sizeof(req.extra_data) - 1);
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send APPROVEACCESS request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive APPROVEACCESS response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
+}
+
+int handle_denyaccess(ClientState *client, const char *filename, const char *requester) {
+    LOG_INFO("CLIENT", "Handling DENYACCESS command for file: %s, user: %s", filename, requester);
+    
+    /* Build request */
+    ClientRequest req;
+    memset(&req, 0, sizeof(req));
+    strncpy(req.username, client->username, sizeof(req.username) - 1);
+    req.cmd_type = CMD_DENYACCESS;
+    strncpy(req.filename, filename, sizeof(req.filename) - 1);
+    strncpy(req.extra_data, requester, sizeof(req.extra_data) - 1);
+    
+    /* Send request to name server */
+    if (send_client_request(client, &req) < 0) {
+        LOG_ERROR("CLIENT", "Failed to send DENYACCESS request");
+        return -1;
+    }
+    
+    /* Receive response */
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive DENYACCESS response");
+        return -1;
+    }
+    
+    response[bytes] = '\0';
+    printf("%s\n", response);
+    
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
 }
 
 /* Internal helpers */

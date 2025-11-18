@@ -31,6 +31,17 @@ int handle_list_users(ClientState *client);
 int handle_add_access(ClientState *client, const char *filename, const char *username, uint8_t write_access);
 int handle_rem_access(ClientState *client, const char *filename, const char *username);
 int handle_exec(ClientState *client, const char *filename);
+int handle_createfolder(ClientState *client, const char *foldername);
+int handle_move(ClientState *client, const char *filename, const char *foldername);
+int handle_viewfolder(ClientState *client, const char *foldername);
+int handle_checkpoint(ClientState *client, const char *filename, const char *checkpoint_tag);
+int handle_viewcheckpoint(ClientState *client, const char *filename, const char *checkpoint_tag);
+int handle_revert(ClientState *client, const char *filename, const char *checkpoint_tag);
+int handle_listcheckpoints(ClientState *client, const char *filename);
+int handle_requestaccess(ClientState *client, const char *filename, uint8_t write_access);
+int handle_viewrequests(ClientState *client);
+int handle_approveaccess(ClientState *client, const char *filename, const char *requester);
+int handle_denyaccess(ClientState *client, const char *filename, const char *requester);
 
 /* Internal helpers */
 int send_command(ClientState *client, const char *cmd, const char *filename, const char *extra_data);
