@@ -9,8 +9,51 @@
 #include <pthread.h>
 #include "storageserver.h"
 #include "logging.h"
+#include "network.h"
 
 StorageServerState *g_storageserver;
+
+/* Heartbeat thread - sends periodic heartbeats to Name Server */
+void* heartbeat_thread(void *arg) {
+    StorageServerState *ss = (StorageServerState *)arg;
+    
+    LOG_INFO("STORAGESERVER", "Heartbeat thread started");
+    
+    while (1) {
+        sleep(10); /* Send heartbeat every 10 seconds */
+        
+        /* Create heartbeat message */
+        Message msg;
+        msg.header.msg_type = MSG_HEARTBEAT;
+        msg.header.length = strlen(ss->ss_id) + 1;
+        msg.payload = (uint8_t *)malloc(msg.header.length);
+        if (!msg.payload) {
+            LOG_ERROR("STORAGESERVER", "Failed to allocate heartbeat payload");
+            continue;
+        }
+        strcpy((char *)msg.payload, ss->ss_id);
+        
+        /* Send to Name Server */
+        int ret = send_msg(ss->nm_socket, &msg);
+        if (ret < 0) {
+            LOG_WARNING("STORAGESERVER", "Failed to send heartbeat");
+            free(msg.payload);
+            continue;
+        }
+        
+        free(msg.payload);
+        
+        /* Receive ACK (optional - non-blocking would be better) */
+        Message ack;
+        ret = recv_msg(ss->nm_socket, &ack);
+        if (ret > 0) {
+            LOG_DEBUG("STORAGESERVER", "Heartbeat acknowledged");
+            free(ack.payload);
+        }
+    }
+    
+    return NULL;
+}
 
 void signal_handler(int sig) {
     (void)sig;
@@ -29,16 +72,13 @@ int main(int argc, char *argv[]) {
     char data_dir[512] = "data/ss_default";
     char nm_ip[16] = "127.0.0.1";
     
-    /* Parse command line arguments: nm_ip nm_port ss_ip ss_port data_dir ss_id */
+    /* Parse command line arguments: ss_id nm_ip nm_port client_port data_dir */
     if (argc >= 6) {
-        strncpy(nm_ip, argv[1], sizeof(nm_ip) - 1);
-        nm_port = (uint16_t)atoi(argv[2]);
-        strncpy(ip, argv[3], sizeof(ip) - 1);
+        strncpy(ss_id, argv[1], sizeof(ss_id) - 1);
+        strncpy(nm_ip, argv[2], sizeof(nm_ip) - 1);
+        nm_port = (uint16_t)atoi(argv[3]);
         client_port = (uint16_t)atoi(argv[4]);
         strncpy(data_dir, argv[5], sizeof(data_dir) - 1);
-        if (argc >= 7) {
-            strncpy(ss_id, argv[6], sizeof(ss_id) - 1);
-        }
     } else {
         /* Also support flag-based arguments */
         for (int i = 1; i < argc; i++) {
@@ -64,10 +104,10 @@ int main(int argc, char *argv[]) {
     init_logger(log_file, LOG_INFO);
     
     LOG_INFO("STORAGESERVER", "Starting Storage Server %s", ss_id);
-    printf("Starting Storage Server %s on %s:%d\n", ss_id, ip, client_port);
+    printf("Starting Storage Server %s on %s:%d\n", ss_id, nm_ip, client_port);
     
-    /* Initialize storage server */
-    g_storageserver = storageserver_init(ss_id, ip, nm_port, client_port, data_dir);
+    /* Initialize storage server - use "127.0.0.1" as the SS's own listening IP */
+    g_storageserver = storageserver_init(ss_id, "127.0.0.1", nm_port, client_port, data_dir);
     if (!g_storageserver) {
         printf("ERROR: Failed to initialize Storage Server\n");
         return 1;
@@ -94,12 +134,21 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     
+    /* Start heartbeat thread */
+    pthread_t hb_thread;
+    if (pthread_create(&hb_thread, NULL, heartbeat_thread, g_storageserver) != 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to create heartbeat thread");
+        storageserver_cleanup(g_storageserver);
+        return 1;
+    }
+    pthread_detach(hb_thread);
+    LOG_INFO("STORAGESERVER", "Heartbeat thread started");
+    
     printf("Storage Server is running. Press Ctrl+C to stop.\n");
     
     /* Main loop - keep server running */
     while (1) {
         sleep(1);
-        /* TODO: Periodic heartbeat, replication checks, etc. */
     }
     
     return 0;

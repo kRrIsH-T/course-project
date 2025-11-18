@@ -34,7 +34,7 @@ void print_help() {
     printf("  EXEC <filename>               - Execute file as commands\n");
     printf("  HELP                          - Show this help\n");
     printf("  QUIT                          - Exit client\n");
-    printf("====================================\n\n");
+    printf("====================================\n");
 }
 
 int main(int argc, char *argv[]) {
@@ -70,7 +70,7 @@ int main(int argc, char *argv[]) {
     
     /* Command loop */
     while (1) {
-        printf("\n> ");
+        printf("\nClient:  ");
         fgets(command, sizeof(command), stdin);
         
         /* Remove newline */
@@ -95,8 +95,24 @@ int main(int argc, char *argv[]) {
         }
         
         if (strcmp(cmd, "VIEW") == 0) {
-            /* TODO: Parse flags like -a, -l, -al and call handle_view */
-            printf("VIEW command not yet implemented\n");
+            /* Parse flags: -a (all files), -l (detailed), -al (all + detailed) */
+            char *flag_arg = strtok(NULL, " ");
+            uint8_t flags = 0;
+            
+            if (flag_arg != NULL) {
+                if (strcmp(flag_arg, "-a") == 0) {
+                    flags = 0x01;  /* All files */
+                } else if (strcmp(flag_arg, "-l") == 0) {
+                    flags = 0x02;  /* Detailed */
+                } else if (strcmp(flag_arg, "-al") == 0 || strcmp(flag_arg, "-la") == 0) {
+                    flags = 0x03;  /* All files + detailed */
+                } else {
+                    printf("ERROR: Unknown flag '%s'. Use -a, -l, or -al\n", flag_arg);
+                    continue;
+                }
+            }
+            
+            handle_view(client, flags);
             continue;
         }
         

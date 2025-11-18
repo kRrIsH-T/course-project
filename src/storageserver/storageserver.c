@@ -16,6 +16,7 @@
 #include "storageserver.h"
 #include "logging.h"
 #include "network.h"
+#include "protocol.h"
 #include "utils.h"
 
 /* Helper function to get metadata file path */
@@ -189,7 +190,7 @@ static int save_metadata(const char *meta_path, const FileMetadata *metadata) {
     fprintf(f, "created_time=%ld\n", metadata->created_time);
     fprintf(f, "last_modified=%ld\n", metadata->last_modified);
     fprintf(f, "last_accessed=%ld\n", metadata->last_accessed);
-    fprintf(f, "file_size=%lu\n", metadata->file_size);
+    fprintf(f, "file_size=%llu\n", metadata->file_size);
     fprintf(f, "word_count=%u\n", metadata->word_count);
     fprintf(f, "char_count=%u\n", metadata->char_count);
     
@@ -291,27 +292,41 @@ int storageserver_register_with_nameserver(StorageServerState *ss) {
     char file_list[4096] = {0};
     int file_count = scan_directory_for_files(ss->data_dir, file_list, sizeof(file_list));
     
-    /* Prepare registration message */
-    StorageServerRegister reg_msg;
-    memset(&reg_msg, 0, sizeof(reg_msg));
+    /* Prepare registration payload: "ss_id,client_port,file1,file2,..." */
+    char payload[4096];
+    snprintf(payload, sizeof(payload), "%s,%d,%s", ss->ss_id, ss->client_port, file_list);
     
-    reg_msg.header.msg_type = 1;  /* Registration message */
-    reg_msg.header.msg_len = sizeof(StorageServerRegister);
+    /* Create Message struct for send_msg() */
+    Message msg;
+    msg.header.msg_type = MSG_SS_REGISTER;  /* = 1 */
+    msg.header.length = strlen(payload) + 1;
+    msg.payload = (uint8_t *)payload;
     
-    strncpy(reg_msg.ss_ip, ss->ip, sizeof(reg_msg.ss_ip) - 1);
-    reg_msg.ss_nm_port = ss->nm_port;
-    reg_msg.ss_client_port = ss->client_port;
-    reg_msg.num_files = file_count;
-    strncpy(reg_msg.file_list, file_list, sizeof(reg_msg.file_list) - 1);
-    
-    /* Send registration */
-    if (send_message(ss->nm_socket, &reg_msg, sizeof(reg_msg)) < 0) {
+    /* Send registration using send_msg() */
+    if (send_msg(ss->nm_socket, &msg) < 0) {
         LOG_ERROR("STORAGESERVER", "Failed to send registration message");
         return -1;
     }
     
     LOG_INFO("STORAGESERVER", "Registration sent: %d files", file_count);
-    return 0;
+    
+    /* Wait for acknowledgment */
+    Message resp;
+    int recv_ret = recv_msg(ss->nm_socket, &resp);
+    if (recv_ret > 0) {
+        if (resp.header.msg_type == MSG_ACK) {
+            LOG_INFO("STORAGESERVER", "Registration acknowledged: %s", (char *)resp.payload);
+            free(resp.payload);
+            return 0;
+        } else {
+            LOG_ERROR("STORAGESERVER", "Unexpected response type: %d", resp.header.msg_type);
+            free(resp.payload);
+            return -1;
+        }
+    } else {
+        LOG_ERROR("STORAGESERVER", "Failed to receive registration acknowledgment");
+        return -1;
+    }
 }
 
 /* Thread argument structure for client handler */
@@ -1181,7 +1196,7 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
     }
     
     buffer[bytes_received] = '\0';
-    LOG_DEBUG("STORAGESERVER", "Received request: %s", buffer);
+    LOG_INFO("STORAGESERVER", "Received request: %s", buffer);
     
     /* Parse command: FORMAT = "COMMAND|username|filename|extra_data" */
     char command[64] = {0};
@@ -1208,16 +1223,28 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
     memset(response, 0, sizeof(response));
     
     /* Handle different commands */
-    if (strcmp(command, "READ") == 0) {
-        /* READ command - read file content */
-        char content[MAX_FILE_SIZE];
-        memset(content, 0, sizeof(content));
-        
-        int result = storageserver_read_file(ss, filename, content, sizeof(content));
+    if (strcmp(command, "CREATE") == 0) {
+        /* CREATE command - create new empty file */
+        int result = storageserver_create_file(ss, filename, username);
         if (result < 0) {
-            snprintf(response, sizeof(response), "ERROR|File not found or read error");
+            snprintf(response, sizeof(response), "ERROR|File already exists or creation failed");
         } else {
-            snprintf(response, sizeof(response), "OK|%s", content);
+            snprintf(response, sizeof(response), "OK|File created successfully");
+        }
+    }
+    else if (strcmp(command, "READ") == 0) {
+        /* READ command - read file content */
+        char *content = calloc(1, MAX_FILE_SIZE);
+        if (!content) {
+            snprintf(response, sizeof(response), "ERROR|Memory allocation failed");
+        } else {
+            int result = storageserver_read_file(ss, filename, content, MAX_FILE_SIZE);
+            if (result < 0) {
+                snprintf(response, sizeof(response), "ERROR|File not found or read error");
+            } else {
+                snprintf(response, sizeof(response), "OK|%s", content);
+            }
+            free(content);
         }
     }
     else if (strcmp(command, "WRITE") == 0) {
@@ -1316,9 +1343,9 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
             snprintf(response, sizeof(response), "ERROR|Failed to get file metadata");
         } else {
             snprintf(response, sizeof(response), 
-                    "OK|Size:%lu|Words:%u|Chars:%u|Owner:%s|Created:%ld|Modified:%ld",
+                    "OK|Size:%lu|Words:%u|Chars:%u|Owner:%s|Created:%ld|Modified:%ld|Accessed:%ld",
                     metadata.file_size, metadata.word_count, metadata.char_count,
-                    metadata.owner, metadata.created_time, metadata.last_modified);
+                    metadata.owner, metadata.created_time, metadata.last_modified, metadata.last_accessed);
         }
     }
     else if (strcmp(command, "LOCK") == 0) {
@@ -1339,6 +1366,49 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
             snprintf(response, sizeof(response), "ERROR|Failed to release lock");
         } else {
             snprintf(response, sizeof(response), "OK|Lock released");
+        }
+    }
+    else if (strcmp(command, "STREAM") == 0) {
+        /* STREAM command - stream file content word by word */
+        char *content = calloc(1, MAX_FILE_SIZE);
+        if (!content) {
+            snprintf(response, sizeof(response), "ERROR|Memory allocation failed");
+        } else {
+            int result = storageserver_read_file(ss, filename, content, MAX_FILE_SIZE);
+            if (result < 0) {
+                snprintf(response, sizeof(response), "ERROR|File not found");
+            } else {
+                /* For streaming, send each word with OK| prefix */
+                /* Client will handle the 0.1s delay between words */
+                snprintf(response, sizeof(response), "OK|%s", content);
+            }
+            free(content);
+        }
+    }
+    else if (strcmp(command, "EXEC") == 0) {
+        /* EXEC command - execute file content as shell commands */
+        char *content = calloc(1, MAX_FILE_SIZE);
+        if (!content) {
+            snprintf(response, sizeof(response), "ERROR|Memory allocation failed");
+        } else {
+            int result = storageserver_read_file(ss, filename, content, MAX_FILE_SIZE);
+            if (result < 0) {
+                snprintf(response, sizeof(response), "ERROR|File not found");
+            } else {
+                /* Execute content as shell command and capture output */
+                FILE *pipe = popen(content, "r");
+                if (!pipe) {
+                    snprintf(response, sizeof(response), "ERROR|Failed to execute command");
+                } else {
+                    char exec_output[MAX_BUFFER_SIZE - 100];
+                    size_t bytes_read = fread(exec_output, 1, sizeof(exec_output) - 1, pipe);
+                    exec_output[bytes_read] = '\0';
+                    pclose(pipe);
+                    
+                    snprintf(response, sizeof(response), "OK|%s", exec_output);
+                }
+            }
+            free(content);
         }
     }
     else {

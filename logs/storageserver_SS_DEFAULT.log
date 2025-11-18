@@ -30,3 +30,51 @@
 [2025-11-13 11:08:08] INFO [STORAGESERVER] Connecting to Name Server at localhost:9000
 [2025-11-13 11:08:08] ERROR [NETWORK] Invalid server IP: localhost
 [2025-11-13 11:08:08] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 10:15:24] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 10:15:24] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 9000:9100 (data: data/ss1)
+[2025-11-18 10:15:24] INFO [STORAGESERVER] Connecting to Name Server at SS1:127
+[2025-11-18 10:15:34] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 10:15:34] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 9000:9101 (data: data/ss2)
+[2025-11-18 10:15:34] INFO [STORAGESERVER] Connecting to Name Server at SS2:127
+[2025-11-18 10:15:34] ERROR [NETWORK] Failed to resolve hostname SS2: nodename nor servname provided, or not known
+[2025-11-18 10:15:34] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 10:16:39] ERROR [NETWORK] Connection to SS1:127 failed: Operation timed out
+[2025-11-18 10:16:39] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 10:26:39] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 10:26:39] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 9000:9100 (data: data/ss1)
+[2025-11-18 10:26:39] INFO [STORAGESERVER] Connecting to Name Server at SS1:127
+[2025-11-18 10:26:44] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 10:26:44] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 9000:9101 (data: data/ss2)
+[2025-11-18 10:26:44] INFO [STORAGESERVER] Connecting to Name Server at SS2:127
+[2025-11-18 10:26:44] ERROR [NETWORK] Failed to resolve hostname SS2: nodename nor servname provided, or not known
+[2025-11-18 10:26:44] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 10:26:58] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 10:26:58] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 9000:9101 (data: data/ss2)
+[2025-11-18 10:26:58] INFO [STORAGESERVER] Connecting to Name Server at SS2:127
+[2025-11-18 10:26:58] ERROR [NETWORK] Failed to resolve hostname SS2: nodename nor servname provided, or not known
+[2025-11-18 10:26:58] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 10:27:54] ERROR [NETWORK] Connection to SS1:127 failed: Operation timed out
+[2025-11-18 10:27:54] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 10:31:17] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 10:31:17] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 9000:9101 (data: data/ss2)
+[2025-11-18 10:31:17] INFO [STORAGESERVER] Connecting to Name Server at SS2:127
+[2025-11-18 10:31:17] ERROR [NETWORK] Failed to resolve hostname SS2: nodename nor servname provided, or not known
+[2025-11-18 10:31:17] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 10:31:24] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 10:31:24] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 9000:9100 (data: data/ss1)
+[2025-11-18 10:31:24] INFO [STORAGESERVER] Connecting to Name Server at SS1:127
+[2025-11-18 10:32:39] ERROR [NETWORK] Connection to SS1:127 failed: Operation timed out
+[2025-11-18 10:32:39] ERROR [STORAGESERVER] Failed to connect to Name Server
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 127.0.0.1:9100 (data: data/ss_default)
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 13:56:44] INFO [NETWORK] Connected to 127.0.0.1:9000
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Found 0 files in directory
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Registration sent: 0 files
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Starting client server on port 9100
+[2025-11-18 13:56:44] INFO [NETWORK] Server socket created on 127.0.0.1:9100
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9100
+[2025-11-18 13:56:44] INFO [STORAGESERVER] Accept thread started

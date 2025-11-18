@@ -14,6 +14,9 @@
 #include "network.h"
 #include "logging.h"
 
+/* Forward declarations */
+static int send_client_request(ClientState *client, const ClientRequest *req);
+
 /* Client initialization */
 ClientState* client_init(const char *username, const char *nm_ip, uint16_t nm_port) {
     ClientState *client = (ClientState *)malloc(sizeof(ClientState));
@@ -51,8 +54,6 @@ void client_cleanup(ClientState *client) {
 
 /* Command handlers */
 int handle_view(ClientState *client, uint8_t flags) {
-    LOG_INFO("CLIENT", "Handling VIEW command with flags: 0x%02x", flags);
-    
     /* Build request */
     ClientRequest req;
     memset(&req, 0, sizeof(req));
@@ -61,7 +62,7 @@ int handle_view(ClientState *client, uint8_t flags) {
     req.flags = flags;
     
     /* Send request to name server */
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send VIEW request");
         return -1;
     }
@@ -81,7 +82,7 @@ int handle_view(ClientState *client, uint8_t flags) {
 }
 
 int handle_read(ClientState *client, const char *filename) {
-    LOG_INFO("CLIENT", "Handling READ command for file: %s", filename);
+    LOG_DEBUG("CLIENT", "Handling READ command for file: %s", filename);
     
     /* Request storage server location from name server */
     ClientRequest req;
@@ -90,7 +91,7 @@ int handle_read(ClientState *client, const char *filename) {
     req.cmd_type = CMD_READ;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send READ request to name server");
         return -1;
     }
@@ -121,7 +122,7 @@ int handle_read(ClientState *client, const char *filename) {
         return -1;
     }
     
-    LOG_INFO("CLIENT", "Connecting to Storage Server %s at %s:%d", ss_id, ss_ip, ss_port);
+    LOG_DEBUG("CLIENT", "Connecting to Storage Server %s at %s:%d", ss_id, ss_ip, ss_port);
     
     /* Connect to storage server */
     int ss_socket = create_client_socket(ss_ip, ss_port);
@@ -132,7 +133,7 @@ int handle_read(ClientState *client, const char *filename) {
     
     /* Send READ request to storage server */
     char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "READ|%s|%s\n", filename, client->username);
+    snprintf(ss_request, sizeof(ss_request), "READ|%s|%s", client->username, filename);
     
     if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
         LOG_ERROR("CLIENT", "Failed to send READ request to storage server");
@@ -166,7 +167,7 @@ int handle_read(ClientState *client, const char *filename) {
 }
 
 int handle_create(ClientState *client, const char *filename) {
-    LOG_INFO("CLIENT", "Handling CREATE command for file: %s", filename);
+    LOG_DEBUG("CLIENT", "Handling CREATE command for file: %s", filename);
     
     /* Request file creation from name server */
     ClientRequest req;
@@ -175,7 +176,7 @@ int handle_create(ClientState *client, const char *filename) {
     req.cmd_type = CMD_CREATE;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send CREATE request");
         return -1;
     }
@@ -215,7 +216,7 @@ int handle_create(ClientState *client, const char *filename) {
     
     /* Send CREATE request to storage server */
     char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "CREATE|%s|%s\n", filename, client->username);
+    snprintf(ss_request, sizeof(ss_request), "CREATE|%s|%s", client->username, filename);
     
     if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
         LOG_ERROR("CLIENT", "Failed to send CREATE request to storage server");
@@ -228,14 +229,16 @@ int handle_create(ClientState *client, const char *filename) {
     bytes = recv_message(ss_socket, ss_response, sizeof(ss_response));
     if (bytes > 0) {
         ss_response[bytes] = '\0';
-        printf("%s\n", ss_response);
     }
     
     close(ss_socket);
     
     if (bytes > 0 && strncmp(ss_response, "OK", 2) == 0) {
-        LOG_INFO("CLIENT", "File created successfully: %s", filename);
+        printf("File Created Successfully!\n");
+        LOG_DEBUG("CLIENT", "File created successfully: %s", filename);
         return 0;
+    } else {
+        printf("ERROR: Failed to create file\n");
     }
     
     return -1;
@@ -251,7 +254,7 @@ int handle_write(ClientState *client, const char *filename, int sentence_num, co
     req.cmd_type = CMD_WRITE;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send WRITE request to name server");
         return -1;
     }
@@ -358,7 +361,7 @@ int handle_undo(ClientState *client, const char *filename) {
     req.cmd_type = CMD_UNDO;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send UNDO request to name server");
         return -1;
     }
@@ -397,7 +400,7 @@ int handle_undo(ClientState *client, const char *filename) {
     
     /* Send UNDO request to storage server */
     char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "UNDO|%s|%s\n", filename, client->username);
+    snprintf(ss_request, sizeof(ss_request), "UNDO|%s|%s", client->username, filename);
     
     if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
         LOG_ERROR("CLIENT", "Failed to send UNDO request to storage server");
@@ -427,7 +430,7 @@ int handle_info(ClientState *client, const char *filename) {
     req.cmd_type = CMD_INFO;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send INFO request to name server");
         return -1;
     }
@@ -466,7 +469,7 @@ int handle_info(ClientState *client, const char *filename) {
     
     /* Send INFO request to storage server */
     char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "INFO|%s|%s\n", filename, client->username);
+    snprintf(ss_request, sizeof(ss_request), "INFO|%s|%s", client->username, filename);
     
     if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
         LOG_ERROR("CLIENT", "Failed to send INFO request to storage server");
@@ -496,7 +499,7 @@ int handle_delete(ClientState *client, const char *filename) {
     req.cmd_type = CMD_DELETE;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send DELETE request to name server");
         return -1;
     }
@@ -535,7 +538,7 @@ int handle_delete(ClientState *client, const char *filename) {
     
     /* Send DELETE request to storage server */
     char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "DELETE|%s|%s\n", filename, client->username);
+    snprintf(ss_request, sizeof(ss_request), "DELETE|%s|%s", client->username, filename);
     
     if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
         LOG_ERROR("CLIENT", "Failed to send DELETE request to storage server");
@@ -565,7 +568,7 @@ int handle_stream(ClientState *client, const char *filename) {
     req.cmd_type = CMD_STREAM;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send STREAM request to name server");
         return -1;
     }
@@ -604,7 +607,7 @@ int handle_stream(ClientState *client, const char *filename) {
     
     /* Send STREAM request to storage server */
     char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "STREAM|%s|%s\n", filename, client->username);
+    snprintf(ss_request, sizeof(ss_request), "STREAM|%s|%s", client->username, filename);
     
     if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
         LOG_ERROR("CLIENT", "Failed to send STREAM request to storage server");
@@ -644,7 +647,7 @@ int handle_stream(ClientState *client, const char *filename) {
 }
 
 int handle_list_users(ClientState *client) {
-    LOG_INFO("CLIENT", "Handling LIST_USERS command");
+    LOG_DEBUG("CLIENT", "Handling LIST_USERS command");
     
     /* Build request */
     ClientRequest req;
@@ -653,7 +656,7 @@ int handle_list_users(ClientState *client) {
     req.cmd_type = CMD_LIST_USERS;
     
     /* Send request to name server */
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send LIST_USERS request");
         return -1;
     }
@@ -667,7 +670,7 @@ int handle_list_users(ClientState *client) {
     }
     
     response[bytes] = '\0';
-    printf("Connected Users:\n%s", response);
+    printf("%s", response);
     
     return 0;
 }
@@ -687,7 +690,7 @@ int handle_add_access(ClientState *client, const char *filename, const char *use
     snprintf(req.extra_data, sizeof(req.extra_data), "%s,%c", username, write_access ? 'w' : 'r');
     
     /* Send request to name server */
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send ADD_ACCESS request");
         return -1;
     }
@@ -718,7 +721,7 @@ int handle_rem_access(ClientState *client, const char *filename, const char *use
     strncpy(req.extra_data, username, sizeof(req.extra_data) - 1);
     
     /* Send request to name server */
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send REM_ACCESS request");
         return -1;
     }
@@ -747,7 +750,7 @@ int handle_exec(ClientState *client, const char *filename) {
     req.cmd_type = CMD_EXEC;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
     
-    if (send_message(client->nm_socket, &req, sizeof(req)) < 0) {
+    if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send EXEC request to name server");
         return -1;
     }
@@ -786,7 +789,7 @@ int handle_exec(ClientState *client, const char *filename) {
     
     /* Send EXEC request to storage server */
     char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "EXEC|%s|%s\n", filename, client->username);
+    snprintf(ss_request, sizeof(ss_request), "EXEC|%s|%s", client->username, filename);
     
     if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
         LOG_ERROR("CLIENT", "Failed to send EXEC request to storage server");
@@ -812,6 +815,20 @@ int handle_exec(ClientState *client, const char *filename) {
 }
 
 /* Internal helpers */
+
+/* Helper to send ClientRequest wrapped in Message format */
+static int send_client_request(ClientState *client, const ClientRequest *req) {
+    Message msg;
+    msg.header.msg_type = MSG_CLIENT_REQUEST;
+    msg.header.length = sizeof(ClientRequest);
+    msg.payload = (uint8_t *)malloc(msg.header.length);
+    memcpy(msg.payload, req, sizeof(ClientRequest));
+    
+    int ret = send_msg(client->nm_socket, &msg);
+    free(msg.payload);
+    return ret;
+}
+
 int send_command(ClientState *client, const char *cmd, const char *filename, const char *extra_data) {
     ClientRequest req;
     memset(&req, 0, sizeof(req));
@@ -856,7 +873,7 @@ int send_command(ClientState *client, const char *cmd, const char *filename, con
         return -1;
     }
     
-    return send_message(client->nm_socket, &req, sizeof(req));
+    return send_client_request(client, &req);
 }
 
 int receive_response(ClientState *client, char *buffer, size_t max_len) {
@@ -882,19 +899,29 @@ int connect_to_nameserver(ClientState *client) {
     strncpy(reg_req.username, client->username, sizeof(reg_req.username) - 1);
     reg_req.cmd_type = CMD_LIST_USERS; /* Use as registration message */
     
-    if (send_message(client->nm_socket, &reg_req, sizeof(reg_req)) < 0) {
+    /* Wrap in Message format */
+    Message msg;
+    msg.header.msg_type = MSG_CLIENT_REQUEST;
+    msg.header.length = sizeof(ClientRequest);
+    msg.payload = (uint8_t *)malloc(msg.header.length);
+    memcpy(msg.payload, &reg_req, sizeof(ClientRequest));
+    
+    if (send_msg(client->nm_socket, &msg) < 0) {
         LOG_ERROR("CLIENT", "Failed to register with name server");
+        free(msg.payload);
         close(client->nm_socket);
         client->nm_socket = -1;
         return -1;
     }
+    free(msg.payload);
     
-    /* Receive acknowledgment */
-    char ack[512];
-    int bytes = recv_message(client->nm_socket, ack, sizeof(ack));
+   /* Receive user list (registration response) */
+    char response[4096];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response));
     if (bytes > 0) {
-        ack[bytes] = '\0';
-        LOG_INFO("CLIENT", "Registration response: %s", ack);
+        response[bytes] = '\0';
+        LOG_INFO("CLIENT", "Registration successful");
+        /* Don't print the user list here, it will be shown when LIST is called */
     }
     
     LOG_INFO("CLIENT", "Successfully connected to Name Server");

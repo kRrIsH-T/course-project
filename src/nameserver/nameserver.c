@@ -172,6 +172,35 @@ int nameserver_register_storage_server(NameServerState *ns, const char *ss_id,
             ns->file_count++;
             ss->file_count++;
             
+            /* Query metadata from Storage Server to create/restore ACL */
+            int ss_socket = create_client_socket(ss_ip, client_port);
+            if (ss_socket >= 0) {
+                char info_request[1024];
+                snprintf(info_request, sizeof(info_request), "INFO|system|%s", token);
+                
+                if (send_message(ss_socket, info_request, strlen(info_request)) >= 0) {
+                    char metadata_response[2048];
+                    int bytes = recv_message(ss_socket, metadata_response, sizeof(metadata_response) - 1);
+                    if (bytes > 0) {
+                        metadata_response[bytes] = '\0';
+                        
+                        /* Parse owner from metadata: "OK|Size:X|Words:Y|Chars:Z|Owner:abc|..." */
+                        if (strncmp(metadata_response, "OK|", 3) == 0) {
+                            char *owner_ptr = strstr(metadata_response, "Owner:");
+                            if (owner_ptr) {
+                                char owner[256];
+                                if (sscanf(owner_ptr, "Owner:%255[^|]", owner) == 1) {
+                                    /* Create ACL for this file with the owner from metadata */
+                                    nameserver_create_acl(ns, token, owner);
+                                    LOG_INFO("NAMESERVER", "Created ACL for file %s (owner: %s) during registration", token, owner);
+                                }
+                            }
+                        }
+                    }
+                }
+                close(ss_socket);
+            }
+            
             token = strtok(NULL, ",");
         }
         
@@ -344,26 +373,121 @@ int nameserver_list_files(NameServerState *ns, const char *username, uint8_t fla
     size_t offset = 0;
     int file_printed = 0;
     
+    /* Print table header for detailed view */
+    if (flags & 0x02) {
+        offset += snprintf(output_buffer + offset, max_len - offset,
+                         "---------------------------------------------------------\n");
+        offset += snprintf(output_buffer + offset, max_len - offset,
+                         "|  Filename  | Words | Chars | Last Access Time | Owner |\n");
+        offset += snprintf(output_buffer + offset, max_len - offset,
+                         "|------------|-------|-------|------------------|-------|\n");
+    }
+    
     for (int i = 0; i < ns->file_count; i++) {
-        /* TODO: Check access control if not -a flag */
-        /* For now, list all files */
+        /* Check access control if not -a flag */
+        if (!(flags & 0x01)) {
+            /* Not showing all files - check if user has access */
+            if (nameserver_check_access(ns, ns->file_locations[i].filename, username, 0) != 0) {
+                continue;  /* User doesn't have access, skip this file */
+            }
+        }
         
-        if (offset >= max_len - 256) break;  /* Leave space for entry */
+        if (offset >= max_len - 512) break;  /* Leave space for entry */
         
         if (flags & 0x02) {
-            /* Detailed listing */
-            offset += snprintf(output_buffer + offset, max_len - offset,
-                             "%s\t%s:%d\t%s\n",
-                             ns->file_locations[i].filename,
-                             ns->file_locations[i].ss_ip,
-                             ns->file_locations[i].ss_port,
-                             ns->file_locations[i].ss_id);
+            /* Detailed listing - fetch metadata from Storage Server */
+            char owner[256] = "unknown";
+            
+            /* Find owner from ACL */
+            for (int j = 0; j < ns->acl_count; j++) {
+                if (strcmp(ns->file_acls[j].filename, ns->file_locations[i].filename) == 0) {
+                    strncpy(owner, ns->file_acls[j].owner, sizeof(owner) - 1);
+                    break;
+                }
+            }
+            
+            /* Connect to Storage Server to get metadata */
+            int ss_socket = create_client_socket(ns->file_locations[i].ss_ip, ns->file_locations[i].ss_port);
+            if (ss_socket >= 0) {
+                /* Send INFO request to get metadata */
+                char info_request[1024];
+                snprintf(info_request, sizeof(info_request), "INFO|%s|%s", 
+                         username, ns->file_locations[i].filename);
+                
+                if (send_message(ss_socket, info_request, strlen(info_request)) >= 0) {
+                    char metadata_response[2048];
+                    int bytes = recv_message(ss_socket, metadata_response, sizeof(metadata_response) - 1);
+                    if (bytes > 0) {
+                        metadata_response[bytes] = '\0';
+                        
+                        /* Parse metadata: "OK|Size:X|Words:Y|Chars:Z|Owner:abc|Created:...|Modified:...|Accessed:..." */
+                        if (strncmp(metadata_response, "OK|", 3) == 0) {
+                            char *meta_str = metadata_response + 3;
+                            int word_count = 0, char_count = 0;
+                            char accessed_time[32] = "N/A";
+                            
+                            /* Parse words, chars, owner, last accessed */
+                            char *words_ptr = strstr(meta_str, "Words:");
+                            char *chars_ptr = strstr(meta_str, "Chars:");
+                            char *owner_ptr = strstr(meta_str, "Owner:");
+                            char *accessed_ptr = strstr(meta_str, "Accessed:");
+                            
+                            if (words_ptr) sscanf(words_ptr, "Words:%d", &word_count);
+                            if (chars_ptr) sscanf(chars_ptr, "Chars:%d", &char_count);
+                            if (owner_ptr) {
+                                /* Parse owner - read until | or end of string */
+                                char temp_owner[256];
+                                if (sscanf(owner_ptr, "Owner:%255[^|]", temp_owner) == 1) {
+                                    strncpy(owner, temp_owner, sizeof(owner) - 1);
+                                    owner[sizeof(owner) - 1] = '\0';
+                                }
+                            }
+                            if (accessed_ptr) {
+                                /* Parse timestamp and format it */
+                                long accessed_ts = 0;
+                                sscanf(accessed_ptr, "Accessed:%ld", &accessed_ts);
+                                time_t acc_time = (time_t)accessed_ts;
+                                struct tm *tm_info = localtime(&acc_time);
+                                strftime(accessed_time, sizeof(accessed_time), "%Y-%m-%d %H:%M", tm_info);
+                            }
+                            
+                            /* Format detailed output as table row */
+                            offset += snprintf(output_buffer + offset, max_len - offset,
+                                             "| %-10s | %5d | %5d | %16s | %-5s |\n",
+                                             ns->file_locations[i].filename,
+                                             word_count,
+                                             char_count,
+                                             accessed_time,
+                                             owner);
+                        } else {
+                            /* Metadata unavailable */
+                            offset += snprintf(output_buffer + offset, max_len - offset,
+                                             "| %-10s | %5s | %5s | %16s | %-5s |\n",
+                                             ns->file_locations[i].filename,
+                                             "N/A", "N/A", "N/A", owner);
+                        }
+                    }
+                }
+                close(ss_socket);
+            } else {
+                /* Can't connect to SS */
+                offset += snprintf(output_buffer + offset, max_len - offset,
+                                 "| %-10s | %5s | %5s | %16s | %-5s |\n",
+                                 ns->file_locations[i].filename,
+                                 "N/A", "N/A", "N/A", owner);
+            }
         } else {
-            /* Simple listing */
+            /* Simple listing with arrow prefix */
             offset += snprintf(output_buffer + offset, max_len - offset,
-                             "%s\n", ns->file_locations[i].filename);
+                             "--> %s\n", ns->file_locations[i].filename);
         }
         file_printed++;
+    }
+    
+    /* Close table for detailed view */
+    if (flags & 0x02) {
+        offset += snprintf(output_buffer + offset, max_len - offset,
+                         "---------------------------------------------------------\n");
     }
     
     if (file_printed == 0) {
@@ -402,8 +526,28 @@ int nameserver_handle_client_request(NameServerState *ns, int client_socket,
         case CMD_EXEC:
             return process_exec_command(ns, client_socket, req);
         case CMD_LIST_USERS:
-            /* List all connected users */
-            LOG_INFO("NAMESERVER", "LIST_USERS: %d users connected", ns->user_count);
+            /* List all connected users - also used for client registration */
+            LOG_INFO("NAMESERVER", "LIST_USERS from %s: %d users connected", 
+                     req->username, ns->user_count);
+            
+            /* Register the client if not already registered */
+            nameserver_register_client(ns, req->username);
+            
+            /* Build user list with arrow format */
+            char user_list[4096] = {0};
+            for (int i = 0; i < ns->user_count; i++) {
+                strcat(user_list, "--> ");
+                strcat(user_list, ns->connected_users[i]);
+                strcat(user_list, "\n");
+            }
+            
+            if (ns->user_count == 0) {
+                strcpy(user_list, "(No users connected)\n");
+            }
+            
+            /* Send user list as plain text response */
+            send_message(client_socket, user_list, strlen(user_list));
+            
             return 0;
         case CMD_ADD_ACCESS:
             return process_add_access_command(ns, client_socket, req);
@@ -492,9 +636,64 @@ int nameserver_check_access(NameServerState *ns, const char *filename,
     }
     
     if (!acl) {
-        /* No ACL found - allow access (file might not exist yet or legacy file) */
-        LOG_WARNING("NAMESERVER", "No ACL found for file: %s, allowing access", filename);
-        return 0;
+        /* No ACL found - try to create one by querying Storage Server for metadata */
+        LOG_INFO("NAMESERVER", "No ACL found for file: %s, attempting to create from metadata", filename);
+        
+        /* Find the file location */
+        char ss_ip[16];
+        uint16_t ss_port = 0;
+        for (int i = 0; i < ns->file_count; i++) {
+            if (strcmp(ns->file_locations[i].filename, filename) == 0) {
+                strncpy(ss_ip, ns->file_locations[i].ss_ip, sizeof(ss_ip) - 1);
+                ss_port = ns->file_locations[i].ss_port;
+                break;
+            }
+        }
+        
+        if (ss_port > 0) {
+            /* Query metadata from Storage Server */
+            int ss_socket = create_client_socket(ss_ip, ss_port);
+            if (ss_socket >= 0) {
+                char info_request[1024];
+                snprintf(info_request, sizeof(info_request), "INFO|system|%s", filename);
+                
+                if (send_message(ss_socket, info_request, strlen(info_request)) >= 0) {
+                    char metadata_response[2048];
+                    int bytes = recv_message(ss_socket, metadata_response, sizeof(metadata_response) - 1);
+                    if (bytes > 0) {
+                        metadata_response[bytes] = '\0';
+                        
+                        /* Parse owner from metadata */
+                        if (strncmp(metadata_response, "OK|", 3) == 0) {
+                            char *owner_ptr = strstr(metadata_response, "Owner:");
+                            if (owner_ptr) {
+                                char owner[256];
+                                if (sscanf(owner_ptr, "Owner:%255[^|]", owner) == 1) {
+                                    /* Create ACL for this file */
+                                    nameserver_create_acl(ns, filename, owner);
+                                    LOG_INFO("NAMESERVER", "Created ACL for file %s (owner: %s) on first access", filename, owner);
+                                    
+                                    /* Now find the newly created ACL */
+                                    for (int i = 0; i < ns->acl_count; i++) {
+                                        if (strcmp(ns->file_acls[i].filename, filename) == 0) {
+                                            acl = &ns->file_acls[i];
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                close(ss_socket);
+            }
+        }
+        
+        /* If still no ACL after attempting to create, deny access */
+        if (!acl) {
+            LOG_WARNING("NAMESERVER", "Could not create ACL for file: %s, denying access to %s", filename, username);
+            return -1;
+        }
     }
     
     /* Check if user is owner */
