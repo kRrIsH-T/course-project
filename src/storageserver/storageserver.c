@@ -1480,21 +1480,45 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
         }
     }
     else if (strcmp(command, "STREAM") == 0) {
-        /* STREAM command - stream file content word by word */
+        /* STREAM command - stream file content word by word with 0.1s delay */
         char *content = calloc(1, MAX_FILE_SIZE);
         if (!content) {
             snprintf(response, sizeof(response), "ERROR|Memory allocation failed");
-        } else {
-            int result = storageserver_read_file(ss, filename, content, MAX_FILE_SIZE);
-            if (result < 0) {
-                snprintf(response, sizeof(response), "ERROR|File not found");
-            } else {
-                /* For streaming, send each word with OK| prefix */
-                /* Client will handle the 0.1s delay between words */
-                snprintf(response, sizeof(response), "OK|%s", content);
-            }
-            free(content);
+            send_message(client_socket, response, strlen(response));
+            return;
         }
+        
+        int result = storageserver_read_file(ss, filename, content, MAX_FILE_SIZE);
+        if (result < 0) {
+            snprintf(response, sizeof(response), "ERROR|File not found");
+            send_message(client_socket, response, strlen(response));
+            free(content);
+            return;
+        }
+        
+        /* Stream words one by one with 0.1 second delay */
+        LOG_INFO("STORAGESERVER", "Streaming file: %s", filename);
+        
+        char *word = strtok(content, " \t\n\r");
+        while (word != NULL) {
+            /* Send word */
+            if (send_message(client_socket, word, strlen(word)) < 0) {
+                LOG_ERROR("STORAGESERVER", "Failed to send word during streaming");
+                break;
+            }
+            
+            /* 0.1 second delay (100,000 microseconds) */
+            usleep(100000);
+            
+            word = strtok(NULL, " \t\n\r");
+        }
+        
+        /* Send end-of-stream marker */
+        send_message(client_socket, "END_STREAM", 10);
+        
+        free(content);
+        LOG_INFO("STORAGESERVER", "Streaming complete for file: %s", filename);
+        return;  /* Don't send regular response after streaming */
     }
     else if (strcmp(command, "EXEC") == 0) {
         /* EXEC command - execute file content as shell commands */

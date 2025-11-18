@@ -78,3 +78,22 @@
 [2025-11-18 13:56:44] INFO [NETWORK] Server socket created on 127.0.0.1:9100
 [2025-11-18 13:56:44] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9100
 [2025-11-18 13:56:44] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 127.0.0.1:9100 (data: data/ss_default)
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Successfully connected to Name Server
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Registering with Name Server
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Found 0 files in directory
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Registration sent: 0 files
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Registration acknowledged: OK
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Starting client server on port 9100
+[2025-11-18 14:15:14] INFO [NETWORK] Server socket created on 127.0.0.1:9100
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Client server listening on 127.0.0.1:9100
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Accept thread started
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 14:15:14] INFO [STORAGESERVER] Heartbeat thread started
+[2025-11-18 15:59:31] INFO [STORAGESERVER] Starting Storage Server SS_DEFAULT
+[2025-11-18 15:59:31] INFO [STORAGESERVER] Initialized Storage Server SS_DEFAULT at 127.0.0.1:9100 (data: data/ss_default)
+[2025-11-18 15:59:31] INFO [STORAGESERVER] Connecting to Name Server at 127.0.0.1:9000
+[2025-11-18 15:59:31] ERROR [NETWORK] Connection to 127.0.0.1:9000 failed: Connection refused
+[2025-11-18 15:59:31] ERROR [STORAGESERVER] Failed to connect to Name Server

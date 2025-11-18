@@ -48,6 +48,7 @@ typedef struct {
     FileLocation *file_locations;
     int file_count;
     int file_capacity;
+    void *file_locations_map; /* Hashmap for O(1) file lookups */
     
     /* Connected clients */
     char **connected_users;
@@ -97,6 +98,10 @@ int nameserver_add_access(NameServerState *ns, const char *filename,
 int nameserver_remove_access(NameServerState *ns, const char *filename,
                             const char *username);
 int nameserver_create_acl(NameServerState *ns, const char *filename, const char *owner);
+
+/* Helper functions for structured error responses */
+int send_error_response(int client_socket, ErrorCode error_code, const char *error_msg);
+int send_success_response(int client_socket, const char *data);
 
 /* Command processing */
 int process_view_command(NameServerState *ns, int client_socket, const ClientRequest *req);

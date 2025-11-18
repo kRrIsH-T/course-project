@@ -10,7 +10,7 @@
 #include "logging.h"
 
 #define MAX_COMMAND_LEN 4096
-#define NM_IP "localhost"
+#define NM_IP "127.0.0.1"
 #define NM_PORT 9000
 
 void print_help() {

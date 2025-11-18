@@ -679,16 +679,18 @@ int handle_stream(ClientState *client, const char *filename) {
         return -1;
     }
     
-    /* Receive streamed words with delay */
+    /* Receive streamed words (SS handles 0.1s delay) */
     printf("Streaming file: %s\n", filename);
     printf("---\n");
     
+    int word_count = 0;
     while (1) {
         char word[256];
         bytes = recv_message(ss_socket, word, sizeof(word) - 1);
         
         if (bytes <= 0) {
             /* Connection closed or error */
+            LOG_DEBUG("CLIENT", "Stream connection closed");
             break;
         }
         
@@ -696,15 +698,17 @@ int handle_stream(ClientState *client, const char *filename) {
         
         /* Check for end of stream marker */
         if (strcmp(word, "END_STREAM") == 0) {
+            LOG_DEBUG("CLIENT", "Received end of stream marker");
             break;
         }
         
-        /* Print word */
+        /* Display word immediately as it arrives (SS handles 0.1s delay) */
         printf("%s ", word);
         fflush(stdout);
+        word_count++;
     }
     
-    printf("\n---\nStream complete\n");
+    printf("\n---\nStream complete (%d words received)\n", word_count);
     
     close(ss_socket);
     return 0;
