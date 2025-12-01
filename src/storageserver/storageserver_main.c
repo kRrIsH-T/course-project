@@ -7,6 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <signal.h>
 #include "storageserver.h"
 #include "logging.h"
 #include "network.h"
@@ -55,13 +56,15 @@ void* heartbeat_thread(void *arg) {
     return NULL;
 }
 
+/* Async-signal-safe shutdown: the accept/handler threads are detached and
+ * still touch g_storageserver, so we must not free it or destroy its mutex
+ * from signal context. Just exit; the OS reclaims everything. */
 void signal_handler(int sig) {
     (void)sig;
-    printf("\n\nShutting down Storage Server...\n");
-    if (g_storageserver) {
-        storageserver_cleanup(g_storageserver);
-    }
-    exit(0);
+    const char *msg = "\nShutting down Storage Server...\n";
+    ssize_t r = write(STDOUT_FILENO, msg, strlen(msg));
+    (void)r;
+    _exit(0);
 }
 
 int main(int argc, char *argv[]) {
@@ -105,7 +108,11 @@ int main(int argc, char *argv[]) {
     
     LOG_INFO("STORAGESERVER", "Starting Storage Server %s", ss_id);
     printf("Starting Storage Server %s on %s:%d\n", ss_id, nm_ip, client_port);
-    
+
+    /* Clean shutdown on Ctrl+C / SIGTERM */
+    signal(SIGINT, signal_handler);
+    signal(SIGTERM, signal_handler);
+
     /* Initialize storage server - use "127.0.0.1" as the SS's own listening IP */
     g_storageserver = storageserver_init(ss_id, "127.0.0.1", nm_port, client_port, data_dir);
     if (!g_storageserver) {

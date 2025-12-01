@@ -19,6 +19,7 @@
 
 NameServerState *g_nameserver;
 int g_server_socket = -1;
+volatile sig_atomic_t g_shutdown = 0;
 
 /* Thread argument for client handler */
 typedef struct {
@@ -54,17 +55,21 @@ void *client_handler_thread(void *arg) {
             char ss_id[64], file_list[2048];
             int ss_port;
             
-            /* Parse: ss_id,port,file1,file2,file3,... */
+            /* Parse: ss_id,port,file1,file2,file3,... - every copy below is
+             * bounded to its destination so a malformed/oversized
+             * registration string cannot overflow a fixed buffer. */
             const char *comma1 = strchr(payload, ',');
             if (comma1 == NULL) {
                 LOG_ERROR("NAMESERVER", "Invalid SS register format");
                 free(msg.payload);
                 continue;
             }
-            
-            strncpy(ss_id, payload, comma1 - payload);
-            ss_id[comma1 - payload] = '\0';
-            
+
+            size_t id_len = (size_t)(comma1 - payload);
+            if (id_len >= sizeof(ss_id)) id_len = sizeof(ss_id) - 1;
+            memcpy(ss_id, payload, id_len);
+            ss_id[id_len] = '\0';
+
             const char *comma2 = strchr(comma1 + 1, ',');
             if (comma2 == NULL) {
                 /* No files, just ID and port */
@@ -72,8 +77,10 @@ void *client_handler_thread(void *arg) {
                 file_list[0] = '\0';
             } else {
                 char port_str[16];
-                strncpy(port_str, comma1 + 1, comma2 - comma1 - 1);
-                port_str[comma2 - comma1 - 1] = '\0';
+                size_t port_len = (size_t)(comma2 - comma1 - 1);
+                if (port_len >= sizeof(port_str)) port_len = sizeof(port_str) - 1;
+                memcpy(port_str, comma1 + 1, port_len);
+                port_str[port_len] = '\0';
                 ss_port = atoi(port_str);
                 strncpy(file_list, comma2 + 1, sizeof(file_list) - 1);
                 file_list[sizeof(file_list) - 1] = '\0';
@@ -113,15 +120,10 @@ void *client_handler_thread(void *arg) {
             /* Heartbeat from storage server */
             const char *ss_id = (const char *)msg.payload;
             LOG_DEBUG("NAMESERVER", "Heartbeat from SS: %s", ss_id);
-            
-            /* Update last_heartbeat timestamp */
-            for (int i = 0; i < ns->ss_count; i++) {
-                if (strcmp(ns->storage_servers[i].ss_id, ss_id) == 0) {
-                    ns->storage_servers[i].last_heartbeat = time(NULL);
-                    break;
-                }
-            }
-            
+
+            /* Update last_heartbeat timestamp (locked inside the helper) */
+            nameserver_heartbeat(ns, ss_id);
+
             /* Send ACK */
             Message resp;
             resp.header.msg_type = MSG_ACK;
@@ -150,16 +152,28 @@ void *health_monitor_thread(void *arg) {
     
     LOG_INFO("NAMESERVER", "Health monitor thread started");
     
-    while (1) {
+    while (!g_shutdown) {
         sleep(10);  /* Check every 10 seconds */
-        
-        time_t now = time(NULL);
-        for (int i = 0; i < ns->ss_count; i++) {
-            if (ns->storage_servers[i].is_active &&
-                (now - ns->storage_servers[i].last_heartbeat) > 30) {
-                LOG_WARN("NAMESERVER", "Storage server %s timeout (>30s)", 
-                         ns->storage_servers[i].ss_id);
-                nameserver_detect_ss_failure(ns, ns->storage_servers[i].ss_id);
+        if (g_shutdown) break;
+
+        /* Snapshot the SS ids under the lock, then run failure detection
+         * (which locks internally) without holding the lock across the
+         * whole scan. */
+        char ss_ids[MAX_STORAGE_SERVERS][64];
+        int count = 0;
+        pthread_mutex_lock(&ns->state_lock);
+        for (int i = 0; i < ns->ss_count && count < MAX_STORAGE_SERVERS; i++) {
+            if (ns->storage_servers[i].is_active) {
+                strncpy(ss_ids[count], ns->storage_servers[i].ss_id, 63);
+                ss_ids[count][63] = '\0';
+                count++;
+            }
+        }
+        pthread_mutex_unlock(&ns->state_lock);
+
+        for (int i = 0; i < count; i++) {
+            if (nameserver_detect_ss_failure(ns, ss_ids[i]) == 1) {
+                LOG_WARN("NAMESERVER", "Storage server %s timeout (>30s)", ss_ids[i]);
             }
         }
     }
@@ -167,16 +181,17 @@ void *health_monitor_thread(void *arg) {
     return NULL;
 }
 
+/* Async-signal-safe: just flag the shutdown and unblock accept() by closing
+ * the listening socket. All real cleanup happens on the main thread, so we
+ * never call free()/printf() from signal context or race worker threads by
+ * tearing down shared state while they run. */
 void signal_handler(int sig) {
-    (void)sig;  /* Suppress unused parameter warning */
-    printf("\n\nShutting down Name Server...\n");
-    if (g_nameserver) {
-        nameserver_cleanup(g_nameserver);
-    }
+    (void)sig;
+    g_shutdown = 1;
     if (g_server_socket >= 0) {
         close(g_server_socket);
+        g_server_socket = -1;
     }
-    exit(0);
 }
 
 int main(int argc, char *argv[]) {
@@ -229,21 +244,22 @@ int main(int argc, char *argv[]) {
     }
     
     /* Main accept loop */
-    while (1) {
+    while (!g_shutdown) {
         struct sockaddr_in client_addr;
         int client_socket = accept_connection(g_server_socket, &client_addr);
         if (client_socket < 0) {
+            if (g_shutdown) break;  /* socket closed by signal handler */
             LOG_ERROR("NAMESERVER", "Failed to accept connection");
             continue;
         }
-        
+
         LOG_INFO("NAMESERVER", "Accepted new connection (socket %d)", client_socket);
-        
+
         /* Create thread to handle this connection */
         ClientHandlerArgs *args = (ClientHandlerArgs *)malloc(sizeof(ClientHandlerArgs));
         args->ns = g_nameserver;
         args->client_socket = client_socket;
-        
+
         pthread_t thread;
         if (pthread_create(&thread, NULL, client_handler_thread, args) != 0) {
             LOG_ERROR("NAMESERVER", "Failed to create handler thread");
@@ -253,10 +269,13 @@ int main(int argc, char *argv[]) {
             pthread_detach(thread);  /* Let thread clean itself up */
         }
     }
-    
-    /* Cleanup (unreachable in current design) */
-    close(g_server_socket);
-    nameserver_cleanup(g_nameserver);
-    
+
+    /* Shutdown: wipe the storage-server data (the required behavior) but do
+     * NOT free the in-memory state - detached worker/health threads may still
+     * be running, and tearing their state down would race them. Letting the
+     * process exit reclaims that memory safely. */
+    printf("\nShutting down Name Server...\n");
+    nameserver_delete_all_files(g_nameserver);
+
     return 0;
 }

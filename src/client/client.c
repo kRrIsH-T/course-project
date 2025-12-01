@@ -168,80 +168,31 @@ int handle_read(ClientState *client, const char *filename) {
 
 int handle_create(ClientState *client, const char *filename) {
     LOG_DEBUG("CLIENT", "Handling CREATE command for file: %s", filename);
-    
-    /* Request file creation from name server */
+
+    /* CREATE is handled end-to-end by the Name Server (it forwards to the
+     * SS and only registers the file after the SS confirms), so the client
+     * just sends the request and prints the NM's reply. */
     ClientRequest req;
     memset(&req, 0, sizeof(req));
     strncpy(req.username, client->username, sizeof(req.username) - 1);
     req.cmd_type = CMD_CREATE;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
-    
+
     if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send CREATE request");
         return -1;
     }
-    
-    /* Receive response with SS location */
+
     char response[1024];
     int bytes = recv_message(client->nm_socket, response, sizeof(response));
     if (bytes < 0) {
         LOG_ERROR("CLIENT", "Failed to receive CREATE response");
         return -1;
     }
-    
     response[bytes] = '\0';
-    
-    /* Parse response */
-    if (strncmp(response, "ERROR", 5) == 0) {
-        printf("%s\n", response);
-        return -1;
-    }
-    
-    /* Parse SS location */
-    char ss_ip[16];
-    int ss_port;
-    char ss_id[64];
-    
-    if (sscanf(response, "OK:%15[^:]:%d:%63s", ss_ip, &ss_port, ss_id) != 3) {
-        LOG_ERROR("CLIENT", "Failed to parse SS location");
-        return -1;
-    }
-    
-    /* Connect to storage server */
-    int ss_socket = create_client_socket(ss_ip, ss_port);
-    if (ss_socket < 0) {
-        LOG_ERROR("CLIENT", "Failed to connect to storage server");
-        return -1;
-    }
-    
-    /* Send CREATE request to storage server */
-    char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "CREATE|%s|%s", client->username, filename);
-    
-    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
-        LOG_ERROR("CLIENT", "Failed to send CREATE request to storage server");
-        close(ss_socket);
-        return -1;
-    }
-    
-    /* Receive response */
-    char ss_response[512];
-    bytes = recv_message(ss_socket, ss_response, sizeof(ss_response));
-    if (bytes > 0) {
-        ss_response[bytes] = '\0';
-    }
-    
-    close(ss_socket);
-    
-    if (bytes > 0 && strncmp(ss_response, "OK", 2) == 0) {
-        printf("File Created Successfully!\n");
-        LOG_DEBUG("CLIENT", "File created successfully: %s", filename);
-        return 0;
-    } else {
-        printf("ERROR: Failed to create file\n");
-    }
-    
-    return -1;
+    printf("%s", response);
+
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
 }
 
 int handle_write(ClientState *client, const char *filename, int sentence_num, const char *updates) {
@@ -294,52 +245,58 @@ int handle_write(ClientState *client, const char *filename, int sentence_num, co
     /* Send BATCH_WRITE request with updates */
     /* Format: BATCH_WRITE|username|filename|sentence_num:update1;update2;update3 */
     if (updates && strlen(updates) > 0) {
-        /* Convert updates format from "REPLACE 0 Hello\nREPLACE 1 world" 
-         * to "sentence_num:0 R Hello;1 R world" */
+        /* Convert updates format from "REPLACE 0 Hello\nREPLACE 1 world"
+         * to "sentence_num:0 R Hello;1 R world". Every append is bounded so
+         * a long WRITE session cannot overflow batch_data. */
         char temp_updates[MAX_BUFFER_SIZE];
         strncpy(temp_updates, updates, sizeof(temp_updates) - 1);
-        
+        temp_updates[sizeof(temp_updates) - 1] = '\0';
+
         char batch_data[MAX_BUFFER_SIZE];
-        snprintf(batch_data, sizeof(batch_data), "%d:", sentence_num);
-        
-        char *line = strtok(temp_updates, "\n");
+        size_t bd = (size_t)snprintf(batch_data, sizeof(batch_data), "%d:", sentence_num);
+
+        char *saveptr;
+        char *line = strtok_r(temp_updates, "\n", &saveptr);
         int first = 1;
         while (line) {
-            /* Parse: "REPLACE word_idx content" */
             char op_str[32];
             int word_idx;
             char content[1024];
-            
-            if (sscanf(line, "%s %d %[^\n]", op_str, &word_idx, content) == 3) {
-                char op_char = 'R';  /* REPLACE */
+
+            if (sscanf(line, "%31s %d %1023[^\n]", op_str, &word_idx, content) == 3) {
+                char op_char = 'R';
                 if (strcmp(op_str, "INSERT") == 0) op_char = 'I';
                 else if (strcmp(op_str, "DELETE") == 0) op_char = 'D';
-                
-                if (!first) strcat(batch_data, ";");
-                
-                char update_item[1024];
-                snprintf(update_item, sizeof(update_item), "%d %c %s", word_idx, op_char, content);
-                strcat(batch_data, update_item);
+
+                int w = snprintf(batch_data + bd, sizeof(batch_data) - bd,
+                                 "%s%d %c %s", first ? "" : ";",
+                                 word_idx, op_char, content);
+                if (w < 0 || (size_t)w >= sizeof(batch_data) - bd) {
+                    LOG_WARNING("CLIENT", "WRITE batch truncated, sending partial update");
+                    break;
+                }
+                bd += (size_t)w;
                 first = 0;
             }
-            
-            line = strtok(NULL, "\n");
+
+            line = strtok_r(NULL, "\n", &saveptr);
         }
-        
-        /* Send BATCH_WRITE request */
-        char write_request[MAX_BUFFER_SIZE];
+
+        /* Send BATCH_WRITE request. batch_data already fits, and the
+         * username/filename fields are small fixed-size, so this cannot
+         * overflow write_request. */
+        char write_request[MAX_BUFFER_SIZE + 1024];
         snprintf(write_request, sizeof(write_request), "BATCH_WRITE|%s|%s|%s",
                 client->username, filename, batch_data);
-        
+
         if (send_message(ss_socket, write_request, strlen(write_request)) < 0) {
             LOG_ERROR("CLIENT", "Failed to send BATCH_WRITE request");
             close(ss_socket);
             return -1;
         }
-        
-        /* Receive write response */
+
         char write_response[512];
-        bytes = recv_message(ss_socket, write_response, sizeof(write_response));
+        bytes = recv_message(ss_socket, write_response, sizeof(write_response) - 1);
         if (bytes > 0) {
             write_response[bytes] = '\0';
             if (strncmp(write_response, "OK", 2) == 0) {
@@ -351,7 +308,7 @@ int handle_write(ClientState *client, const char *filename, int sentence_num, co
     } else {
         printf("No updates to write\n");
     }
-    
+
     close(ss_socket);
     return 0;
 }
@@ -427,198 +384,61 @@ int handle_undo(ClientState *client, const char *filename) {
 
 int handle_info(ClientState *client, const char *filename) {
     LOG_INFO("CLIENT", "Handling INFO command for file: %s", filename);
-    
-    /* Get storage server location from name server */
+
+    /* Per the spec INFO is served directly by the Name Server (it gathers
+     * the SS metadata and the ACL and returns the formatted report), so the
+     * client just prints whatever the NM sends back. */
     ClientRequest req;
     memset(&req, 0, sizeof(req));
     strncpy(req.username, client->username, sizeof(req.username) - 1);
     req.cmd_type = CMD_INFO;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
-    
+
     if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send INFO request to name server");
         return -1;
     }
-    
-    /* Receive response with SS location */
-    char response[1024];
-    int bytes = recv_message(client->nm_socket, response, sizeof(response));
+
+    char response[MAX_BUFFER_SIZE];
+    int bytes = recv_message(client->nm_socket, response, sizeof(response) - 1);
     if (bytes < 0) {
         LOG_ERROR("CLIENT", "Failed to receive response from name server");
         return -1;
     }
-    
     response[bytes] = '\0';
-    
-    if (strncmp(response, "ERROR", 5) == 0) {
-        printf("%s\n", response);
-        return -1;
-    }
-    
-    /* Parse SS location */
-    char ss_ip[16];
-    int ss_port;
-    char ss_id[64];
-    
-    if (sscanf(response, "OK:%15[^:]:%d:%63s", ss_ip, &ss_port, ss_id) != 3) {
-        LOG_ERROR("CLIENT", "Failed to parse SS location");
-        return -1;
-    }
-    
-    /* Connect to storage server */
-    int ss_socket = create_client_socket(ss_ip, ss_port);
-    if (ss_socket < 0) {
-        LOG_ERROR("CLIENT", "Failed to connect to storage server");
-        return -1;
-    }
-    
-    /* Send INFO request to storage server */
-    char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "INFO|%s|%s", client->username, filename);
-    
-    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
-        LOG_ERROR("CLIENT", "Failed to send INFO request to storage server");
-        close(ss_socket);
-        return -1;
-    }
-    
-    /* Receive metadata */
-    char metadata[2048];
-    bytes = recv_message(ss_socket, metadata, sizeof(metadata));
-    if (bytes > 0) {
-        metadata[bytes] = '\0';
-        
-        /* Parse and format the metadata nicely */
-        if (strncmp(metadata, "OK|", 3) == 0) {
-            char *data = metadata + 3;
-            
-            /* Parse: Size:%lu|Words:%u|Chars:%u|Owner:%s|Created:%ld|Modified:%ld|Accessed:%ld */
-            unsigned long size = 0;
-            unsigned int words = 0, chars = 0;
-            char owner[256] = "unknown";
-            long created = 0, modified = 0, accessed = 0;
-            
-            char *token = strtok(data, "|");
-            while (token) {
-                if (strncmp(token, "Size:", 5) == 0) {
-                    size = strtoul(token + 5, NULL, 10);
-                } else if (strncmp(token, "Words:", 6) == 0) {
-                    words = (unsigned int)atoi(token + 6);
-                } else if (strncmp(token, "Chars:", 6) == 0) {
-                    chars = (unsigned int)atoi(token + 6);
-                } else if (strncmp(token, "Owner:", 6) == 0) {
-                    strncpy(owner, token + 6, sizeof(owner) - 1);
-                } else if (strncmp(token, "Created:", 8) == 0) {
-                    created = atol(token + 8);
-                } else if (strncmp(token, "Modified:", 9) == 0) {
-                    modified = atol(token + 9);
-                } else if (strncmp(token, "Accessed:", 9) == 0) {
-                    accessed = atol(token + 9);
-                }
-                token = strtok(NULL, "|");
-            }
-            
-            /* Format timestamps */
-            char created_str[64] = "N/A", modified_str[64] = "N/A", accessed_str[64] = "N/A";
-            if (created > 0) {
-                struct tm *tm_info = localtime(&created);
-                strftime(created_str, sizeof(created_str), "%Y-%m-%d %H:%M:%S", tm_info);
-            }
-            if (modified > 0) {
-                struct tm *tm_info = localtime(&modified);
-                strftime(modified_str, sizeof(modified_str), "%Y-%m-%d %H:%M:%S", tm_info);
-            }
-            if (accessed > 0) {
-                struct tm *tm_info = localtime(&accessed);
-                strftime(accessed_str, sizeof(accessed_str), "%Y-%m-%d %H:%M:%S", tm_info);
-            }
-            
-            /* Display formatted information */
-            printf("\n=== File Information: %s ===\n", filename);
-            printf("Owner:          %s\n", owner);
-            printf("File Size:      %lu bytes\n", size);
-            printf("Word Count:     %u\n", words);
-            printf("Character Count: %u\n", chars);
-            printf("Created:        %s\n", created_str);
-            printf("Last Modified:  %s\n", modified_str);
-            printf("Last Accessed:  %s\n", accessed_str);
-            printf("=====================================\n");
-        } else {
-            printf("%s\n", metadata);
-        }
-    }
-    
-    close(ss_socket);
-    return 0;
+    printf("%s", response);
+
+    return (strncmp(response, "ERROR", 5) == 0) ? -1 : 0;
 }
 
 int handle_delete(ClientState *client, const char *filename) {
     LOG_INFO("CLIENT", "Handling DELETE command for file: %s", filename);
-    
-    /* Get storage server location from name server */
+
+    /* DELETE is handled end-to-end by the Name Server: it deletes on the SS
+     * FIRST, and only forgets the file in its registry once the SS confirms,
+     * so a mid-delete SS failure cannot corrupt the NM's view. The client
+     * just prints the NM's reply. */
     ClientRequest req;
     memset(&req, 0, sizeof(req));
     strncpy(req.username, client->username, sizeof(req.username) - 1);
     req.cmd_type = CMD_DELETE;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
-    
+
     if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send DELETE request to name server");
         return -1;
     }
-    
-    /* Receive response with SS location */
+
     char response[1024];
     int bytes = recv_message(client->nm_socket, response, sizeof(response));
     if (bytes < 0) {
-        LOG_ERROR("CLIENT", "Failed to receive response from name server");
+        LOG_ERROR("CLIENT", "Failed to receive DELETE response");
         return -1;
     }
-    
     response[bytes] = '\0';
-    
-    if (strncmp(response, "ERROR", 5) == 0) {
-        printf("%s\n", response);
-        return -1;
-    }
-    
-    /* Parse SS location */
-    char ss_ip[16];
-    int ss_port;
-    char ss_id[64];
-    
-    if (sscanf(response, "OK:%15[^:]:%d:%63s", ss_ip, &ss_port, ss_id) != 3) {
-        LOG_ERROR("CLIENT", "Failed to parse SS location");
-        return -1;
-    }
-    
-    /* Connect to storage server */
-    int ss_socket = create_client_socket(ss_ip, ss_port);
-    if (ss_socket < 0) {
-        LOG_ERROR("CLIENT", "Failed to connect to storage server");
-        return -1;
-    }
-    
-    /* Send DELETE request to storage server */
-    char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "DELETE|%s|%s", client->username, filename);
-    
-    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
-        LOG_ERROR("CLIENT", "Failed to send DELETE request to storage server");
-        close(ss_socket);
-        return -1;
-    }
-    
-    /* Receive response */
-    char ss_response[512];
-    bytes = recv_message(ss_socket, ss_response, sizeof(ss_response));
-    if (bytes > 0) {
-        ss_response[bytes] = '\0';
-        printf("%s\n", ss_response);
-    }
-    
-    close(ss_socket);
-    return 0;
+    printf("%s", response);
+
+    return (strncmp(response, "OK", 2) == 0) ? 0 : -1;
 }
 
 int handle_stream(ClientState *client, const char *filename) {
@@ -809,75 +629,36 @@ int handle_rem_access(ClientState *client, const char *filename, const char *use
 
 int handle_exec(ClientState *client, const char *filename) {
     LOG_INFO("CLIENT", "Handling EXEC command for file: %s", filename);
-    
-    /* Get storage server location from name server */
+
+    /* Per the spec, EXEC runs the file content on the Name Server itself and
+     * pipes the output back to the client - the client does NOT contact the
+     * SS directly. We just send the request and print whatever comes back on
+     * the NM connection. */
     ClientRequest req;
     memset(&req, 0, sizeof(req));
     strncpy(req.username, client->username, sizeof(req.username) - 1);
     req.cmd_type = CMD_EXEC;
     strncpy(req.filename, filename, sizeof(req.filename) - 1);
-    
+
     if (send_client_request(client, &req) < 0) {
         LOG_ERROR("CLIENT", "Failed to send EXEC request to name server");
         return -1;
     }
-    
-    /* Receive response with SS location */
-    char response[1024];
-    int bytes = recv_message(client->nm_socket, response, sizeof(response));
-    if (bytes < 0) {
-        LOG_ERROR("CLIENT", "Failed to receive response from name server");
-        return -1;
-    }
-    
-    response[bytes] = '\0';
-    
-    if (strncmp(response, "ERROR", 5) == 0) {
-        printf("%s\n", response);
-        return -1;
-    }
-    
-    /* Parse SS location */
-    char ss_ip[16];
-    int ss_port;
-    char ss_id[64];
-    
-    if (sscanf(response, "OK:%15[^:]:%d:%63s", ss_ip, &ss_port, ss_id) != 3) {
-        LOG_ERROR("CLIENT", "Failed to parse SS location");
-        return -1;
-    }
-    
-    /* Connect to storage server */
-    int ss_socket = create_client_socket(ss_ip, ss_port);
-    if (ss_socket < 0) {
-        LOG_ERROR("CLIENT", "Failed to connect to storage server");
-        return -1;
-    }
-    
-    /* Send EXEC request to storage server */
-    char ss_request[1024];
-    snprintf(ss_request, sizeof(ss_request), "EXEC|%s|%s", client->username, filename);
-    
-    if (send_message(ss_socket, ss_request, strlen(ss_request)) < 0) {
-        LOG_ERROR("CLIENT", "Failed to send EXEC request to storage server");
-        close(ss_socket);
-        return -1;
-    }
-    
-    /* Receive command output */
-    printf("Command output:\n");
-    printf("---\n");
-    
+
     char output[MAX_BUFFER_SIZE];
-    bytes = recv_message(ss_socket, output, sizeof(output) - 1);
-    if (bytes > 0) {
-        output[bytes] = '\0';
-        printf("%s", output);
+    int bytes = recv_message(client->nm_socket, output, sizeof(output) - 1);
+    if (bytes < 0) {
+        LOG_ERROR("CLIENT", "Failed to receive EXEC output");
+        return -1;
     }
-    
-    printf("---\n");
-    
-    close(ss_socket);
+    output[bytes] = '\0';
+
+    if (strncmp(output, "ERROR", 5) == 0) {
+        printf("%s", output);
+        return -1;
+    }
+
+    printf("Command output:\n---\n%s\n---\n", output);
     return 0;
 }
 

@@ -1,6 +1,7 @@
 #ifndef STORAGESERVER_H
 #define STORAGESERVER_H
 
+#include <pthread.h>
 #include "protocol.h"
 
 /* Constants */
@@ -14,7 +15,12 @@ typedef enum {
     WORD_OP_DELETE    /* Delete word at index */
 } WordOperation;
 
-/* Storage Server state */
+/* Storage Server state.
+ *
+ * Concurrency: each client connection is served by its own detached
+ * pthread, so file_locks and undo_history are shared. state_lock must be
+ * held around every access to them - in particular the check-then-set
+ * sequence when acquiring a sentence lock must be atomic. */
 typedef struct {
     char ss_id[64];
     char ip[16];
@@ -22,14 +28,15 @@ typedef struct {
     uint16_t client_port;
     int nm_socket;
     int server_socket;
-    
+
+    pthread_mutex_t state_lock; /* guards file_locks and undo_history */
+
     /* File storage */
     char data_dir[512];
-    void *file_cache; /* For frequently accessed files */
-    void *file_locks; /* For sentence-level locking */
-    
-    /* Undo history per file */
-    void *undo_history; /* Map of filename -> undo stack */
+    void *file_locks; /* HashMap*: "filename:sentence" -> FileLock* */
+
+    /* Undo history per file (single level, per spec) */
+    void *undo_history; /* HashMap*: filename -> UndoEntry* */
 } StorageServerState;
 
 /* File lock structure */
@@ -97,12 +104,5 @@ int storageserver_create_checkpoint(StorageServerState *ss, const char *filename
 int storageserver_view_checkpoint(StorageServerState *ss, const char *filename, const char *checkpoint_tag, char *output, size_t max_len);
 int storageserver_revert_checkpoint(StorageServerState *ss, const char *filename, const char *checkpoint_tag);
 int storageserver_list_checkpoints(StorageServerState *ss, const char *filename, char *output, size_t max_len);
-
-/* Replication (for bonus features) */
-int storageserver_replicate_file(StorageServerState *ss, const char *filename,
-                                const char *replica_ss_ip, uint16_t replica_ss_port);
-int storageserver_sync_with_replica(StorageServerState *ss, const char *replica_ss_id);
-int storageserver_replicate_all_files(StorageServerState *ss, const char *replica_ss_ip, uint16_t replica_ss_port);
-int storageserver_receive_replicated_file(StorageServerState *ss, const char *filename, const char *content);
 
 #endif /* STORAGESERVER_H */

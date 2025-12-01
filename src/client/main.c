@@ -10,8 +10,11 @@
 #include "logging.h"
 
 #define MAX_COMMAND_LEN 4096
-#define NM_IP "127.0.0.1"
-#define NM_PORT 9000
+/* Default Name Server address. Overridable via argv (-ip / -port) or the
+ * NM_IP / NM_PORT environment variables so the same binary works against
+ * the production port (9000) and the test harness port (8080). */
+#define DEFAULT_NM_IP "127.0.0.1"
+#define DEFAULT_NM_PORT 9000
 
 void print_help() {
     printf("\n=== Distributed File System Client ===\n");
@@ -49,28 +52,47 @@ void print_help() {
 }
 
 int main(int argc, char *argv[]) {
-    (void)argc;  /* Unused - may be used for future command-line args */
-    (void)argv;  /* Unused - may be used for future command-line args */
-    
     char username[256];
     char command[MAX_COMMAND_LEN];
     ClientState *client;
-    
+
+    char nm_ip[16] = DEFAULT_NM_IP;
+    uint16_t nm_port = DEFAULT_NM_PORT;
+
+    /* Environment overrides */
+    const char *env_ip = getenv("NM_IP");
+    const char *env_port = getenv("NM_PORT");
+    if (env_ip) { strncpy(nm_ip, env_ip, sizeof(nm_ip) - 1); nm_ip[sizeof(nm_ip) - 1] = '\0'; }
+    if (env_port) nm_port = (uint16_t)atoi(env_port);
+
+    /* Command-line overrides (highest priority) */
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-ip") == 0 && i + 1 < argc) {
+            strncpy(nm_ip, argv[++i], sizeof(nm_ip) - 1);
+            nm_ip[sizeof(nm_ip) - 1] = '\0';
+        } else if (strcmp(argv[i], "-port") == 0 && i + 1 < argc) {
+            nm_port = (uint16_t)atoi(argv[++i]);
+        }
+    }
+
     /* Initialize logger */
     init_logger("logs/client.log", LOG_INFO);
-    
+
     /* Get username */
     printf("Enter your username: ");
-    fgets(username, sizeof(username), stdin);
-    
+    if (fgets(username, sizeof(username), stdin) == NULL) {
+        printf("\nNo username provided. Exiting.\n");
+        return 1;
+    }
+
     /* Remove newline if present */
     size_t len = strlen(username);
     if (len > 0 && username[len - 1] == '\n') {
         username[len - 1] = '\0';
     }
-    
+
     /* Initialize client */
-    client = client_init(username, NM_IP, NM_PORT);
+    client = client_init(username, nm_ip, nm_port);
     if (!client) {
         printf("ERROR: Failed to initialize client\n");
         return 1;
@@ -82,8 +104,11 @@ int main(int argc, char *argv[]) {
     /* Command loop */
     while (1) {
         printf("\nClient: ");
-        fgets(command, sizeof(command), stdin);
-        
+        if (fgets(command, sizeof(command), stdin) == NULL) {
+            printf("\nGoodbye!\n");
+            break;  /* EOF (e.g. piped input exhausted) */
+        }
+
         /* Remove newline */
         len = strlen(command);
         if (len > 0 && command[len - 1] == '\n') {
@@ -91,10 +116,11 @@ int main(int argc, char *argv[]) {
         }
         
         if (strlen(command) == 0) continue;
-        
+
         /* Parse and execute command */
         char *cmd = strtok(command, " ");
-        
+        if (cmd == NULL) continue;  /* whitespace-only input line */
+
         if (strcmp(cmd, "QUIT") == 0 || strcmp(cmd, "quit") == 0) {
             printf("Goodbye!\n");
             break;
@@ -199,19 +225,21 @@ int main(int argc, char *argv[]) {
                 }
                 
                 while (word) {
-                    /* Append update in format: "REPLACE word_idx word\n" */
-                    if (update_count > 0) {
-                        strcat(updates, "\n");
+                    /* Append update in format: "REPLACE word_idx word\n",
+                     * bounded so a long WRITE session cannot overflow the
+                     * accumulator buffer. */
+                    size_t used = strlen(updates);
+                    int written = snprintf(updates + used, sizeof(updates) - used,
+                                           "%s%s%d %s",
+                                           update_count > 0 ? "\n" : "",
+                                           "REPLACE ", current_idx, word);
+                    if (written < 0 || (size_t)written >= sizeof(updates) - used) {
+                        printf("WARNING: update buffer full, stopping input.\n");
+                        break;
                     }
-                    strcat(updates, "REPLACE ");
-                    char idx_str[16];
-                    snprintf(idx_str, sizeof(idx_str), "%d", current_idx);
-                    strcat(updates, idx_str);
-                    strcat(updates, " ");
-                    strcat(updates, word);
                     update_count++;
                     current_idx++;
-                    
+
                     word = strtok(NULL, " ");
                 }
             }
