@@ -11,6 +11,9 @@ storageserver
 test_network
 test_storageserver
 test_nameserver
+test_phase5
+test_phase6
+bench_hashmap
 
 # Log files
 logs/
