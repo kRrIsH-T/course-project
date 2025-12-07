@@ -29,7 +29,7 @@ typedef struct {
     int nm_socket;
     int server_socket;
 
-    pthread_mutex_t state_lock; /* guards file_locks and undo_history */
+    pthread_mutex_t state_lock; /* guards file_locks, undo_history, replica_* */
 
     /* File storage */
     char data_dir[512];
@@ -37,6 +37,13 @@ typedef struct {
 
     /* Undo history per file (single level, per spec) */
     void *undo_history; /* HashMap*: filename -> UndoEntry* */
+
+    /* Fault tolerance: address of the peer holding a duplicate of our data,
+     * pushed down by the NM via SET_REPLICA. Successful local mutations are
+     * forwarded here asynchronously - we never wait for the peer, so a dead
+     * replica slows nothing down. replica_port == 0 means "unreplicated". */
+    char replica_ip[16];
+    uint16_t replica_port;
 } StorageServerState;
 
 /* File lock structure */
@@ -95,6 +102,13 @@ int storageserver_get_file_size(StorageServerState *ss, const char *filename);
 
 /* Client request handling */
 int storageserver_handle_client_request(StorageServerState *ss, int client_socket);
+
+/* Fault tolerance: record the replica peer, and forward one already-applied
+ * mutation to it in the background. replicate_mutation copies the command and
+ * returns immediately; the caller keeps ownership of nothing. */
+void storageserver_set_replica(StorageServerState *ss, const char *replica_ip,
+                               uint16_t replica_port);
+void storageserver_replicate_mutation(StorageServerState *ss, const char *command);
 
 /* Folder operations */
 int storageserver_create_folder(StorageServerState *ss, const char *foldername);

@@ -20,7 +20,18 @@ jobs:
       - name: Hash map benchmark
         run: ./bench_hashmap
 
-  # 2. AddressSanitizer + UndefinedBehaviorSanitizer end-to-end smoke test.
+  # 2. Fault tolerance: replication, failure detection, failover and the
+  #    recovery resync, driven against two live storage servers.
+  fault-tolerance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make all
+      - name: Replication / failover / recovery
+        run: bash tests/fault_tolerance_test.sh
+
+  # 3. AddressSanitizer + UndefinedBehaviorSanitizer end-to-end smoke test.
   #    Catches the heap-overflow / UAF class of bugs (Phase 2 #5, #7).
   asan-ubsan:
     runs-on: ubuntu-latest
@@ -33,7 +44,7 @@ jobs:
           sudo sysctl -w kernel.randomize_va_space=0 || true
           bash tests/ci_smoke.sh
 
-  # 3. ThreadSanitizer end-to-end + concurrency stress. Catches the data-race
+  # 4. ThreadSanitizer end-to-end + concurrency stress. Catches the data-race
   #    class of bugs (Phase 2 #3, #4) that the mutex work fixed.
   tsan:
     runs-on: ubuntu-latest

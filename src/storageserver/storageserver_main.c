@@ -127,16 +127,19 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     
-    /* Register with name server */
-    if (storageserver_register_with_nameserver(g_storageserver) < 0) {
-        printf("ERROR: Failed to register with Name Server\n");
+    /* Start the client-facing listener BEFORE registering. Registration makes
+     * the NM immediately call back into us (SET_REPLICA, and the RESTORE/READ
+     * traffic that mirrors existing data), so the port has to be accepting
+     * connections by then or that first push is refused. */
+    if (storageserver_start_client_server(g_storageserver) < 0) {
+        printf("ERROR: Failed to start client server\n");
         storageserver_cleanup(g_storageserver);
         return 1;
     }
-    
-    /* Start client server */
-    if (storageserver_start_client_server(g_storageserver) < 0) {
-        printf("ERROR: Failed to start client server\n");
+
+    /* Register with name server */
+    if (storageserver_register_with_nameserver(g_storageserver) < 0) {
+        printf("ERROR: Failed to register with Name Server\n");
         storageserver_cleanup(g_storageserver);
         return 1;
     }

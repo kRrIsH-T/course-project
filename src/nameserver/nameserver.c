@@ -311,6 +311,9 @@ void nameserver_cleanup(NameServerState *ns) {
  * Storage Server management
  * ============================================================ */
 
+/* Replication helpers defined further down; registration needs them. */
+static void push_replica_config_for(NameServerState *ns, const char *ss_id);
+
 /* Register file location (caller must hold state_lock) */
 static FileLocation* add_file_location(NameServerState *ns, const char *filename,
                                        const char *ss_id, const char *ss_ip,
@@ -334,6 +337,23 @@ static FileLocation* add_file_location(NameServerState *ns, const char *filename
     strncpy(loc->ss_ip, ss_ip, sizeof(loc->ss_ip) - 1);
     loc->ss_port = ss_port;
 
+    /* Inherit the owning server's replica partner so this file can be
+     * served from the backup if its primary goes down. */
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (strcmp(ns->storage_servers[i].ss_id, ss_id) != 0) continue;
+        const char *peer_id = ns->storage_servers[i].replica_ss_id;
+        if (peer_id[0] == '\0') break;
+        for (int j = 0; j < ns->ss_count; j++) {
+            if (strcmp(ns->storage_servers[j].ss_id, peer_id) == 0) {
+                strncpy(loc->replica_ss_id, peer_id, sizeof(loc->replica_ss_id) - 1);
+                strncpy(loc->replica_ip, ns->storage_servers[j].ip, sizeof(loc->replica_ip) - 1);
+                loc->replica_port = ns->storage_servers[j].client_port;
+                break;
+            }
+        }
+        break;
+    }
+
     location_index_set(ns, filename, ns->file_count);
     ns->file_count++;
     return loc;
@@ -345,29 +365,45 @@ int nameserver_register_storage_server(NameServerState *ns, const char *ss_id,
                                        const char *file_list) {
     pthread_mutex_lock(&ns->state_lock);
 
-    if (ns->ss_count >= ns->ss_capacity) {
-        int new_capacity = ns->ss_capacity * 2;
-        StorageServerEntry *grown = (StorageServerEntry *)realloc(
-            ns->storage_servers, new_capacity * sizeof(StorageServerEntry));
-        if (!grown) {
-            LOG_ERROR("NAMESERVER", "Failed to resize storage server array");
-            pthread_mutex_unlock(&ns->state_lock);
-            return -1;
+    /* A server we already know about is reconnecting after a failure:
+     * revive its existing entry rather than adding a duplicate, so its
+     * replica pairing (and the files pointing at it) stay intact. */
+    int is_recovery = 0;
+    StorageServerEntry *ss = NULL;
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (strcmp(ns->storage_servers[i].ss_id, ss_id) == 0) {
+            ss = &ns->storage_servers[i];
+            is_recovery = 1;
+            break;
         }
-        ns->storage_servers = grown;
-        ns->ss_capacity = new_capacity;
     }
 
-    StorageServerEntry *ss = &ns->storage_servers[ns->ss_count];
-    memset(ss, 0, sizeof(*ss));
-    strncpy(ss->ss_id, ss_id, sizeof(ss->ss_id) - 1);
+    if (!ss) {
+        if (ns->ss_count >= ns->ss_capacity) {
+            int new_capacity = ns->ss_capacity * 2;
+            StorageServerEntry *grown = (StorageServerEntry *)realloc(
+                ns->storage_servers, new_capacity * sizeof(StorageServerEntry));
+            if (!grown) {
+                LOG_ERROR("NAMESERVER", "Failed to resize storage server array");
+                pthread_mutex_unlock(&ns->state_lock);
+                return -1;
+            }
+            ns->storage_servers = grown;
+            ns->ss_capacity = new_capacity;
+        }
+
+        ss = &ns->storage_servers[ns->ss_count];
+        memset(ss, 0, sizeof(*ss));
+        strncpy(ss->ss_id, ss_id, sizeof(ss->ss_id) - 1);
+        ns->ss_count++;
+    }
+
     strncpy(ss->ip, ss_ip, sizeof(ss->ip) - 1);
     ss->nm_port = nm_port;
     ss->client_port = client_port;
     ss->is_active = 1;
     ss->last_heartbeat = time(NULL);
     ss->file_count = 0;
-    ns->ss_count++;
 
     /* Parse file list and add each to the registry */
     if (file_list && strlen(file_list) > 0) {
@@ -405,10 +441,266 @@ int nameserver_register_storage_server(NameServerState *ns, const char *ss_id,
         }
     }
 
-    LOG_INFO("NAMESERVER", "Registered Storage Server %s at %s:%d with %d files",
+    LOG_INFO("NAMESERVER", "%s Storage Server %s at %s:%d with %d files",
+             is_recovery ? "Recovered" : "Registered",
              ss->ss_id, ss_ip, client_port, ss->file_count);
+
+    int had_partner = (ss->replica_ss_id[0] != '\0');
     pthread_mutex_unlock(&ns->state_lock);
+
+    /* Fault tolerance. A brand-new server (or one that never got a partner)
+     * gets paired now - that call also mirrors existing content both ways.
+     * A server coming back from a failure keeps its old partner, so we go
+     * straight to pulling back whatever it missed while it was down. */
+    if (had_partner) {
+        push_replica_config_for(ns, ss_id);
+        nameserver_resync_storage_server(ns, ss_id);
+    } else {
+        nameserver_assign_replica_partner(ns, ss_id);
+    }
     return 0;
+}
+
+/* ============================================================
+ * Fault tolerance: replica pairing, failover and recovery
+ * ============================================================ */
+
+/* Tell a storage server which peer mirrors its data. peer_ip == NULL clears
+ * the pairing. Best-effort: a failure here only means writes go unduplicated
+ * until the next registration, never that the operation fails. */
+static void push_replica_config(const char *ss_ip, uint16_t ss_port,
+                                const char *peer_ip, uint16_t peer_port) {
+    char cmd[256];
+    char resp[256];
+    if (peer_ip && peer_port > 0) {
+        snprintf(cmd, sizeof(cmd), "SET_REPLICA|system|-|%s:%d", peer_ip, peer_port);
+    } else {
+        snprintf(cmd, sizeof(cmd), "SET_REPLICA|system|-|none");
+    }
+    if (ss_request(ss_ip, ss_port, cmd, resp, sizeof(resp)) < 0) {
+        LOG_WARNING("NAMESERVER", "Could not push replica config to %s:%d", ss_ip, ss_port);
+    }
+}
+
+/* Re-push an already-recorded pairing to both sides. A restarted SS comes up
+ * with no replica configured, so it must be told again who its partner is. */
+static void push_replica_config_for(NameServerState *ns, const char *ss_id) {
+    char self_ip[16] = {0}, peer_ip[16] = {0};
+    uint16_t self_port = 0, peer_port = 0;
+    char peer_id[64] = {0};
+
+    pthread_mutex_lock(&ns->state_lock);
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (strcmp(ns->storage_servers[i].ss_id, ss_id) == 0) {
+            strncpy(self_ip, ns->storage_servers[i].ip, sizeof(self_ip) - 1);
+            self_port = ns->storage_servers[i].client_port;
+            strncpy(peer_id, ns->storage_servers[i].replica_ss_id, sizeof(peer_id) - 1);
+            break;
+        }
+    }
+    if (peer_id[0]) {
+        for (int i = 0; i < ns->ss_count; i++) {
+            if (strcmp(ns->storage_servers[i].ss_id, peer_id) == 0 &&
+                ns->storage_servers[i].is_active) {
+                strncpy(peer_ip, ns->storage_servers[i].ip, sizeof(peer_ip) - 1);
+                peer_port = ns->storage_servers[i].client_port;
+                break;
+            }
+        }
+    }
+    pthread_mutex_unlock(&ns->state_lock);
+
+    if (self_port > 0 && peer_port > 0) {
+        push_replica_config(self_ip, self_port, peer_ip, peer_port);
+        push_replica_config(peer_ip, peer_port, self_ip, self_port);
+    }
+}
+
+/* Copy one file from src SS to dst SS by reading it and pushing a RESTORE. */
+static int mirror_file(const char *filename, const char *owner,
+                       const char *src_ip, uint16_t src_port,
+                       const char *dst_ip, uint16_t dst_port) {
+    char cmd[1024];
+    char *content = (char *)malloc(MAX_BUFFER_SIZE);
+    if (!content) return -1;
+
+    snprintf(cmd, sizeof(cmd), "READ|system|%s", filename);
+    if (ss_request(src_ip, src_port, cmd, content, MAX_BUFFER_SIZE) < 0 ||
+        strncmp(content, "OK|", 3) != 0) {
+        free(content);
+        return -1;
+    }
+
+    /* Skip the "OK|" prefix to get at the payload. */
+    char *body = content + 3;
+    char *restore = (char *)malloc(MAX_BUFFER_SIZE);
+    if (!restore) {
+        free(content);
+        return -1;
+    }
+    snprintf(restore, MAX_BUFFER_SIZE, "RESTORE|%s|%s|%s",
+             (owner && owner[0]) ? owner : "system", filename, body);
+
+    char resp[512];
+    int ok = (ss_request(dst_ip, dst_port, restore, resp, sizeof(resp)) >= 0 &&
+              strncmp(resp, "OK", 2) == 0);
+
+    free(restore);
+    free(content);
+    return ok ? 0 : -1;
+}
+
+int nameserver_assign_replica_partner(NameServerState *ns, const char *ss_id) {
+    if (!ns || !ss_id) return -1;
+
+    char self_ip[16] = {0}, peer_ip[16] = {0}, peer_id[64] = {0};
+    uint16_t self_port = 0, peer_port = 0;
+
+    pthread_mutex_lock(&ns->state_lock);
+
+    int self_idx = -1;
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (strcmp(ns->storage_servers[i].ss_id, ss_id) == 0) {
+            self_idx = i;
+            break;
+        }
+    }
+    if (self_idx < 0) {
+        pthread_mutex_unlock(&ns->state_lock);
+        return -1;
+    }
+
+    /* Prefer an active peer that has no partner yet, so servers pair up
+     * 1:1; otherwise fall back to any other active server. */
+    int peer_idx = -1;
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (i == self_idx || !ns->storage_servers[i].is_active) continue;
+        if (ns->storage_servers[i].replica_ss_id[0] == '\0') { peer_idx = i; break; }
+        if (peer_idx < 0) peer_idx = i;
+    }
+
+    if (peer_idx < 0) {
+        /* Only server in the system - nothing to replicate to yet. */
+        pthread_mutex_unlock(&ns->state_lock);
+        LOG_INFO("NAMESERVER", "No replica partner available for %s yet", ss_id);
+        return 0;
+    }
+
+    StorageServerEntry *self = &ns->storage_servers[self_idx];
+    StorageServerEntry *peer = &ns->storage_servers[peer_idx];
+
+    /* Pair both directions so each one mirrors the other. */
+    strncpy(self->replica_ss_id, peer->ss_id, sizeof(self->replica_ss_id) - 1);
+    strncpy(peer->replica_ss_id, self->ss_id, sizeof(peer->replica_ss_id) - 1);
+
+    strncpy(self_ip, self->ip, sizeof(self_ip) - 1);
+    self_port = self->client_port;
+    strncpy(peer_ip, peer->ip, sizeof(peer_ip) - 1);
+    peer_port = peer->client_port;
+    strncpy(peer_id, peer->ss_id, sizeof(peer_id) - 1);
+
+    /* Every file already registered on either server now has a backup on
+     * the other, so record that in the location table for failover. */
+    for (int i = 0; i < ns->file_count; i++) {
+        FileLocation *loc = &ns->file_locations[i];
+        if (strcmp(loc->ss_id, ss_id) == 0) {
+            strncpy(loc->replica_ss_id, peer_id, sizeof(loc->replica_ss_id) - 1);
+            strncpy(loc->replica_ip, peer_ip, sizeof(loc->replica_ip) - 1);
+            loc->replica_port = peer_port;
+        } else if (strcmp(loc->ss_id, peer_id) == 0) {
+            strncpy(loc->replica_ss_id, ss_id, sizeof(loc->replica_ss_id) - 1);
+            strncpy(loc->replica_ip, self_ip, sizeof(loc->replica_ip) - 1);
+            loc->replica_port = self_port;
+        }
+    }
+
+    pthread_mutex_unlock(&ns->state_lock);
+
+    LOG_INFO("NAMESERVER", "Paired storage servers %s <-> %s for replication", ss_id, peer_id);
+
+    push_replica_config(self_ip, self_port, peer_ip, peer_port);
+    push_replica_config(peer_ip, peer_port, self_ip, self_port);
+
+    /* Bring both sides into sync with each other's existing content. */
+    nameserver_resync_storage_server(ns, ss_id);
+    nameserver_resync_storage_server(ns, peer_id);
+    return 0;
+}
+
+/* Recovery: after an SS reconnects it may have missed writes (or lost its
+ * disk entirely). Ask its replica peer what it holds, and push back every
+ * file the recovered server is missing. Files it already has are left alone
+ * - the peer's copy is not necessarily newer. */
+int nameserver_resync_storage_server(NameServerState *ns, const char *ss_id) {
+    if (!ns || !ss_id) return -1;
+
+    char target_ip[16] = {0}, peer_ip[16] = {0}, peer_id[64] = {0};
+    uint16_t target_port = 0, peer_port = 0;
+
+    pthread_mutex_lock(&ns->state_lock);
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (strcmp(ns->storage_servers[i].ss_id, ss_id) == 0) {
+            strncpy(target_ip, ns->storage_servers[i].ip, sizeof(target_ip) - 1);
+            target_port = ns->storage_servers[i].client_port;
+            strncpy(peer_id, ns->storage_servers[i].replica_ss_id, sizeof(peer_id) - 1);
+            break;
+        }
+    }
+    if (peer_id[0] != '\0') {
+        for (int i = 0; i < ns->ss_count; i++) {
+            if (strcmp(ns->storage_servers[i].ss_id, peer_id) == 0 &&
+                ns->storage_servers[i].is_active) {
+                strncpy(peer_ip, ns->storage_servers[i].ip, sizeof(peer_ip) - 1);
+                peer_port = ns->storage_servers[i].client_port;
+                break;
+            }
+        }
+    }
+    pthread_mutex_unlock(&ns->state_lock);
+
+    if (target_port == 0 || peer_port == 0) return 0; /* nothing to sync from */
+
+    /* What does each side hold? */
+    char peer_files[MAX_BUFFER_SIZE];
+    char target_files[MAX_BUFFER_SIZE];
+    const char *list_cmd = "LISTFILES|system|-";
+    if (ss_request(peer_ip, peer_port, list_cmd, peer_files, sizeof(peer_files)) < 0 ||
+        strncmp(peer_files, "OK|", 3) != 0) {
+        return -1;
+    }
+    if (ss_request(target_ip, target_port, list_cmd, target_files, sizeof(target_files)) < 0 ||
+        strncmp(target_files, "OK|", 3) != 0) {
+        return -1;
+    }
+
+    int restored = 0;
+    char *saveptr;
+    char *name = strtok_r(peer_files + 3, ",", &saveptr);
+    while (name) {
+        while (*name == ' ') name++;
+        if (*name && !strstr(target_files + 3, name)) {
+            /* Look up the owner so the restored copy keeps correct metadata. */
+            char owner[256] = "system";
+            pthread_mutex_lock(&ns->state_lock);
+            FileACL *acl = find_acl(ns, name);
+            if (acl) {
+                strncpy(owner, acl->owner, sizeof(owner) - 1);
+                owner[sizeof(owner) - 1] = '\0';
+            }
+            pthread_mutex_unlock(&ns->state_lock);
+
+            if (mirror_file(name, owner, peer_ip, peer_port, target_ip, target_port) == 0) {
+                restored++;
+                LOG_INFO("NAMESERVER", "Resynced '%s' from %s to %s", name, peer_id, ss_id);
+            }
+        }
+        name = strtok_r(NULL, ",", &saveptr);
+    }
+
+    if (restored > 0) {
+        LOG_INFO("NAMESERVER", "Recovery complete: restored %d file(s) to %s", restored, ss_id);
+    }
+    return restored;
 }
 
 int nameserver_deregister_storage_server(NameServerState *ns, const char *ss_id) {
@@ -461,6 +753,42 @@ void nameserver_heartbeat(NameServerState *ns, const char *ss_id) {
  * File lookup (LRU cache in front of hash map)
  * ============================================================ */
 
+/* Is this storage server currently believed to be up? Caller holds the lock. */
+static int ss_is_active(NameServerState *ns, const char *ss_id) {
+    if (!ss_id || ss_id[0] == '\0') return 0;
+    for (int i = 0; i < ns->ss_count; i++) {
+        if (strcmp(ns->storage_servers[i].ss_id, ss_id) == 0) {
+            return ns->storage_servers[i].is_active;
+        }
+    }
+    return 0;
+}
+
+/* Fault tolerance: resolve a file to a storage server that is actually up,
+ * preferring the primary and falling back to the replica that holds its
+ * duplicate. Returns -1 when neither is available. Caller holds the lock. */
+static int resolve_live_location(NameServerState *ns, const FileLocation *loc,
+                                 char *ss_ip, uint16_t *ss_port) {
+    if (ss_is_active(ns, loc->ss_id)) {
+        strncpy(ss_ip, loc->ss_ip, 15);
+        ss_ip[15] = '\0';
+        *ss_port = loc->ss_port;
+        return 0;
+    }
+
+    if (loc->replica_port > 0 && ss_is_active(ns, loc->replica_ss_id)) {
+        strncpy(ss_ip, loc->replica_ip, 15);
+        ss_ip[15] = '\0';
+        *ss_port = loc->replica_port;
+        LOG_WARNING("NAMESERVER",
+                    "Primary SS %s is down for '%s'; serving from replica %s",
+                    loc->ss_id, loc->filename, loc->replica_ss_id);
+        return 0;
+    }
+
+    return -1;
+}
+
 int nameserver_file_lookup(NameServerState *ns, const char *filename,
                           char *ss_ip, uint16_t *ss_port) {
     pthread_mutex_lock(&ns->state_lock);
@@ -477,19 +805,22 @@ int nameserver_file_lookup(NameServerState *ns, const char *filename,
 
     FileLocation *cached = (FileLocation *)lru_get(cache, filename);
     if (cached) {
-        strncpy(ss_ip, cached->ss_ip, 15);
-        ss_ip[15] = '\0';
-        *ss_port = cached->ss_port;
-        pthread_mutex_unlock(&ns->state_lock);
-        LOG_INFO("NAMESERVER", "Cache hit for file: %s", filename);
-        return 0;
+        /* Even on a cache hit, honour failover: the primary may have died
+         * since this entry was cached. */
+        if (resolve_live_location(ns, cached, ss_ip, ss_port) == 0) {
+            pthread_mutex_unlock(&ns->state_lock);
+            LOG_INFO("NAMESERVER", "Cache hit for file: %s", filename);
+            return 0;
+        }
     }
 
     FileLocation *loc = find_location(ns, filename);
     if (loc) {
-        strncpy(ss_ip, loc->ss_ip, 15);
-        ss_ip[15] = '\0';
-        *ss_port = loc->ss_port;
+        if (resolve_live_location(ns, loc, ss_ip, ss_port) != 0) {
+            pthread_mutex_unlock(&ns->state_lock);
+            LOG_ERROR("NAMESERVER", "No live storage server holds file: %s", filename);
+            return -1;
+        }
 
         FileLocation *cache_entry = (FileLocation *)malloc(sizeof(FileLocation));
         if (cache_entry) {
@@ -953,11 +1284,19 @@ static int authorize_and_locate(NameServerState *ns, const char *filename,
         *errmsg = "File not found";
         return -1;
     }
-    strncpy(ss_ip, loc->ss_ip, 15);
-    ss_ip[15] = '\0';
-    *ss_port = loc->ss_port;
+    /* Fault tolerance: fall back to the replica when the primary is down,
+     * and report the SS id the client is actually being sent to. */
+    if (resolve_live_location(ns, loc, ss_ip, ss_port) != 0) {
+        pthread_mutex_unlock(&ns->state_lock);
+        *err = ERR_STORAGE_SERVER_DOWN;
+        *errmsg = "No live storage server holds this file";
+        return -1;
+    }
     if (ss_id) {
-        strncpy(ss_id, loc->ss_id, 63);
+        const char *serving_id = (*ss_port == loc->ss_port &&
+                                  strcmp(ss_ip, loc->ss_ip) == 0)
+                                     ? loc->ss_id : loc->replica_ss_id;
+        strncpy(ss_id, serving_id, 63);
         ss_id[63] = '\0';
     }
     pthread_mutex_unlock(&ns->state_lock);

@@ -20,14 +20,62 @@
 #include "protocol.h"
 #include "utils.h"
 
+/* Locate an existing file that may have been MOVEd into a subfolder.
+ * Files live at <data_dir>/<name> until MOVE relocates them to
+ * <data_dir>/<folder>/<name>; every operation addresses a file by bare
+ * name, so resolution has to look one level down as well. Writes the
+ * containing directory into dir_out and returns 1 when found, else 0. */
+static int find_file_dir(const char *data_dir, const char *filename,
+                         char *dir_out, size_t len) {
+    char candidate[1024];
+    struct stat st;
+
+    snprintf(candidate, sizeof(candidate), "%s/%s", data_dir, filename);
+    if (stat(candidate, &st) == 0) {
+        snprintf(dir_out, len, "%s", data_dir);
+        return 1;
+    }
+
+    DIR *dir = opendir(data_dir);
+    if (!dir) return 0;
+
+    struct dirent *entry;
+    int found = 0;
+    while ((entry = readdir(dir)) != NULL) {
+        if (entry->d_name[0] == '.') continue;
+
+        snprintf(candidate, sizeof(candidate), "%s/%s", data_dir, entry->d_name);
+        if (stat(candidate, &st) != 0 || !S_ISDIR(st.st_mode)) continue;
+
+        snprintf(candidate, sizeof(candidate), "%s/%s/%s", data_dir, entry->d_name, filename);
+        if (stat(candidate, &st) == 0) {
+            snprintf(dir_out, len, "%s/%s", data_dir, entry->d_name);
+            found = 1;
+            break;
+        }
+    }
+    closedir(dir);
+    return found;
+}
+
 /* Helper function to get metadata file path */
 static void get_metadata_path(const char *data_dir, const char *filename, char *meta_path, size_t len) {
-    snprintf(meta_path, len, "%s/%s.meta", data_dir, filename);
+    char dir[1024];
+    if (find_file_dir(data_dir, filename, dir, sizeof(dir))) {
+        snprintf(meta_path, len, "%s/%s.meta", dir, filename);
+    } else {
+        snprintf(meta_path, len, "%s/%s.meta", data_dir, filename);
+    }
 }
 
 /* Helper function to get actual file path */
 static void get_file_path(const char *data_dir, const char *filename, char *file_path, size_t len) {
-    snprintf(file_path, len, "%s/%s", data_dir, filename);
+    char dir[1024];
+    if (find_file_dir(data_dir, filename, dir, sizeof(dir))) {
+        snprintf(file_path, len, "%s/%s", dir, filename);
+    } else {
+        snprintf(file_path, len, "%s/%s", data_dir, filename);
+    }
 }
 
 /* Helper functions for sentence and word parsing */
@@ -179,6 +227,10 @@ StorageServerState* storageserver_init(const char *ss_id, const char *ip,
     ss->nm_socket = -1;
     ss->server_socket = -1;
 
+    /* No replica peer until the NM pairs us with one (SET_REPLICA). */
+    ss->replica_ip[0] = '\0';
+    ss->replica_port = 0;
+
     pthread_mutex_init(&ss->state_lock, NULL);
 
     /* Create data directory if it doesn't exist */
@@ -296,6 +348,120 @@ static int scan_directory_for_files(const char *data_dir, char *file_list, size_
     
     LOG_INFO("STORAGESERVER", "Found %d files in directory", file_count);
     return file_count;
+}
+
+/* ============================================================
+ * Fault tolerance: asynchronous SS-to-SS replication
+ *
+ * The NM pairs every storage server with one peer and pushes the peer's
+ * address down via SET_REPLICA. After a mutation succeeds locally we
+ * forward the very same pipe-delimited command to that peer on a detached
+ * thread, so the client is never made to wait for the duplicate write
+ * (the spec asks for asynchronous duplication with no ack).
+ *
+ * Forwarded commands are prefixed with REPL_ so the receiving side applies
+ * them without forwarding again - without that marker a mutually paired
+ * A<->B would bounce a single write back and forth forever.
+ * ============================================================ */
+
+#define REPLICA_PREFIX "REPL_"
+#define REPLICA_PREFIX_LEN 5
+
+void storageserver_set_replica(StorageServerState *ss, const char *replica_ip,
+                               uint16_t replica_port) {
+    if (!ss) return;
+    pthread_mutex_lock(&ss->state_lock);
+    if (replica_ip && replica_port > 0) {
+        strncpy(ss->replica_ip, replica_ip, sizeof(ss->replica_ip) - 1);
+        ss->replica_ip[sizeof(ss->replica_ip) - 1] = '\0';
+        ss->replica_port = replica_port;
+        LOG_INFO("STORAGESERVER", "Replica peer set to %s:%d", ss->replica_ip, ss->replica_port);
+    } else {
+        ss->replica_ip[0] = '\0';
+        ss->replica_port = 0;
+        LOG_INFO("STORAGESERVER", "Replica peer cleared");
+    }
+    pthread_mutex_unlock(&ss->state_lock);
+}
+
+typedef struct {
+    char ip[16];
+    uint16_t port;
+    char *command; /* owned by the thread; freed there */
+} ReplicaJob;
+
+static void* replica_send_thread(void *arg) {
+    ReplicaJob *job = (ReplicaJob *)arg;
+
+    int sock = create_client_socket(job->ip, job->port);
+    if (sock < 0) {
+        /* A down replica must never surface as a client-visible failure -
+         * the NM's health monitor is what notices peers going away. */
+        LOG_WARNING("STORAGESERVER", "Replica %s:%d unreachable; skipping duplicate write",
+                    job->ip, job->port);
+    } else {
+        if (send_message(sock, job->command, strlen(job->command)) < 0) {
+            LOG_WARNING("STORAGESERVER", "Failed to forward mutation to replica %s:%d",
+                        job->ip, job->port);
+        } else {
+            char response[1024];
+            int bytes = recv_message(sock, response, sizeof(response) - 1);
+            if (bytes > 0) {
+                response[bytes] = '\0';
+                LOG_INFO("STORAGESERVER", "Replica %s:%d acknowledged: %s",
+                         job->ip, job->port, response);
+            }
+        }
+        close(sock);
+    }
+
+    free(job->command);
+    free(job);
+    return NULL;
+}
+
+void storageserver_replicate_mutation(StorageServerState *ss, const char *command) {
+    if (!ss || !command) return;
+
+    /* Never replicate a command that was itself replicated to us. */
+    if (strncmp(command, REPLICA_PREFIX, REPLICA_PREFIX_LEN) == 0) return;
+
+    pthread_mutex_lock(&ss->state_lock);
+    int have_replica = (ss->replica_port > 0 && ss->replica_ip[0] != '\0');
+    char ip[16];
+    uint16_t port = ss->replica_port;
+    if (have_replica) {
+        strncpy(ip, ss->replica_ip, sizeof(ip) - 1);
+        ip[sizeof(ip) - 1] = '\0';
+    }
+    pthread_mutex_unlock(&ss->state_lock);
+
+    if (!have_replica) return;
+
+    ReplicaJob *job = (ReplicaJob *)calloc(1, sizeof(ReplicaJob));
+    if (!job) return;
+
+    size_t cmd_len = strlen(command);
+    job->command = (char *)malloc(cmd_len + REPLICA_PREFIX_LEN + 1);
+    if (!job->command) {
+        free(job);
+        return;
+    }
+    memcpy(job->command, REPLICA_PREFIX, REPLICA_PREFIX_LEN);
+    memcpy(job->command + REPLICA_PREFIX_LEN, command, cmd_len + 1);
+
+    strncpy(job->ip, ip, sizeof(job->ip) - 1);
+    job->ip[sizeof(job->ip) - 1] = '\0';
+    job->port = port;
+
+    pthread_t tid;
+    if (pthread_create(&tid, NULL, replica_send_thread, job) != 0) {
+        LOG_ERROR("STORAGESERVER", "Failed to spawn replica thread");
+        free(job->command);
+        free(job);
+        return;
+    }
+    pthread_detach(tid);
 }
 
 /* Connection management */
@@ -1339,15 +1505,32 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
     
     buffer[bytes_received] = '\0';
     LOG_INFO("STORAGESERVER", "Received request: %s", buffer);
-    
+
+    /* A REPL_-prefixed request is a duplicate forwarded by our replica peer.
+     * Strip the marker, apply it exactly like a normal request, but do not
+     * forward it onward - that is what stops paired servers from looping. */
+    char *request = buffer;
+    int is_replicated = 0;
+    if (strncmp(request, REPLICA_PREFIX, REPLICA_PREFIX_LEN) == 0) {
+        request += REPLICA_PREFIX_LEN;
+        is_replicated = 1;
+        LOG_INFO("STORAGESERVER", "Applying replicated mutation: %s", request);
+    }
+
+    /* strtok() below chews up the buffer in place, so keep a pristine copy
+     * of the request to forward to the replica after it succeeds. */
+    char original_request[MAX_BUFFER_SIZE];
+    strncpy(original_request, request, sizeof(original_request) - 1);
+    original_request[sizeof(original_request) - 1] = '\0';
+
     /* Parse command: FORMAT = "COMMAND|username|filename|extra_data" */
     char command[64] = {0};
     char username[256] = {0};
     char filename[512] = {0};
     char extra_data[4096] = {0};
-    
+
     /* Parse with pipe delimiter */
-    char *token = strtok(buffer, "|");
+    char *token = strtok(request, "|");
     if (token) strncpy(command, token, sizeof(command) - 1);
     
     token = strtok(NULL, "|");
@@ -1633,17 +1816,68 @@ int storageserver_handle_client_request(StorageServerState *ss, int client_socke
             snprintf(response, sizeof(response), "OK|%s", checkpoint_list);
         }
     }
+    else if (strcmp(command, "SET_REPLICA") == 0) {
+        /* SET_REPLICA|-|-|ip:port - the NM telling us who mirrors our data.
+         * An empty/zero peer clears replication (e.g. partner went away). */
+        char peer_ip[16] = {0};
+        int peer_port = 0;
+        if (sscanf(extra_data, "%15[^:]:%d", peer_ip, &peer_port) == 2 && peer_port > 0) {
+            storageserver_set_replica(ss, peer_ip, (uint16_t)peer_port);
+            snprintf(response, sizeof(response), "OK|Replica peer set to %s:%d", peer_ip, peer_port);
+        } else {
+            storageserver_set_replica(ss, NULL, 0);
+            snprintf(response, sizeof(response), "OK|Replica peer cleared");
+        }
+    }
+    else if (strcmp(command, "LISTFILES") == 0) {
+        /* LISTFILES - used by the NM to diff a recovered SS against the peer
+         * that held its duplicate during the outage. */
+        char file_list[MAX_BUFFER_SIZE - 16] = {0};
+        int count = scan_directory_for_files(ss->data_dir, file_list, sizeof(file_list));
+        if (count < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to scan data directory");
+        } else {
+            snprintf(response, sizeof(response), "OK|%s", file_list);
+        }
+    }
+    else if (strcmp(command, "RESTORE") == 0) {
+        /* RESTORE|user|filename|content - overwrite (creating if needed) a
+         * file from a peer's copy during recovery resync. */
+        int result = storageserver_create_file(ss, filename, username);
+        (void)result; /* already-exists is fine; we overwrite the content */
+        if (storageserver_write_file(ss, filename, extra_data) < 0) {
+            snprintf(response, sizeof(response), "ERROR|Failed to restore file");
+        } else {
+            LOG_INFO("STORAGESERVER", "Restored file '%s' from replica peer", filename);
+            snprintf(response, sizeof(response), "OK|File restored successfully");
+        }
+    }
     else {
         snprintf(response, sizeof(response), "ERROR|Unknown command: %s", command);
     }
-    
+
+    /* Fault tolerance: duplicate successful mutations to our replica peer.
+     * Only state-changing commands qualify, and only when the mutation
+     * actually succeeded - replicating a failed write would diverge the
+     * copies. Commands that arrived already-replicated are skipped inside
+     * storageserver_replicate_mutation(). */
+    if (!is_replicated && strncmp(response, "OK", 2) == 0) {
+        if (strcmp(command, "CREATE") == 0 || strcmp(command, "WRITE") == 0 ||
+            strcmp(command, "BATCH_WRITE") == 0 || strcmp(command, "DELETE") == 0 ||
+            strcmp(command, "UNDO") == 0 || strcmp(command, "CREATEFOLDER") == 0 ||
+            strcmp(command, "MOVE") == 0 || strcmp(command, "CHECKPOINT") == 0 ||
+            strcmp(command, "REVERT") == 0) {
+            storageserver_replicate_mutation(ss, original_request);
+        }
+    }
+
     /* Send response back to client */
     int bytes_sent = send_message(client_socket, response, strlen(response));
     if (bytes_sent < 0) {
         LOG_ERROR("STORAGESERVER", "Failed to send response to client");
         return -1;
     }
-    
+
     LOG_DEBUG("STORAGESERVER", "Sent response: %s", response);
     return 0;
 }

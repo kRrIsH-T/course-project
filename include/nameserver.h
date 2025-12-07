@@ -14,6 +14,9 @@ typedef struct {
     int file_count;
     int is_active;
     time_t last_heartbeat;
+    /* Fault tolerance: the peer that holds a duplicate of this SS's data.
+     * Empty when fewer than two storage servers have ever registered. */
+    char replica_ss_id[64];
 } StorageServerEntry;
 
 /* File location mapping */
@@ -23,6 +26,11 @@ typedef struct {
     char ss_id[64]; /* Storage server ID where file is stored */
     char ss_ip[16];
     uint16_t ss_port;
+    /* Fault tolerance: SS holding the duplicate copy. Lookups fail over
+     * here when the primary is marked inactive. Empty when unreplicated. */
+    char replica_ss_id[64];
+    char replica_ip[16];
+    uint16_t replica_port;
 } FileLocation;
 
 /* Access Control List for files */
@@ -96,6 +104,15 @@ int nameserver_register_storage_server(NameServerState *ns, const char *ss_id,
 int nameserver_deregister_storage_server(NameServerState *ns, const char *ss_id);
 int nameserver_detect_ss_failure(NameServerState *ns, const char *ss_id);
 void nameserver_heartbeat(NameServerState *ns, const char *ss_id);
+
+/* Fault tolerance.
+ *
+ * assign_replica_partner pairs a newly registered SS with an existing one
+ * (both directions) and tells each SS its partner's address so the SS can
+ * duplicate writes itself. resync_storage_server pulls any file the
+ * recovered SS is missing back from the peer that holds its duplicate. */
+int nameserver_assign_replica_partner(NameServerState *ns, const char *ss_id);
+int nameserver_resync_storage_server(NameServerState *ns, const char *ss_id);
 
 /* File operations */
 int nameserver_file_lookup(NameServerState *ns, const char *filename,
